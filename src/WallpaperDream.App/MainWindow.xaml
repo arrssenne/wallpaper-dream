@@ -1,0 +1,805 @@
+<Window x:Class="WallpaperDream.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:WallpaperDream.App.Controls"
+        Title="Wallpaper Dream — Made by Arrssenne"
+        Width="1180"
+        Height="820"
+        MinWidth="920"
+        MinHeight="660"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgDeepBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Closing="Window_Closing">
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- En-tête + actions rapides -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,10" LastChildFill="False">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Wallpaper Dream"
+                           FontSize="20"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource TextPrimaryBrush}" />
+                <Border Background="{StaticResource BgCardBrush}"
+                        BorderBrush="{StaticResource VioletBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="10,3"
+                        Margin="12,0,0,0"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="✦ Made by Arrssenne"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource VioletLightBrush}" />
+                </Border>
+                <Border x:Name="ApiStatusBadge"
+                        Background="{StaticResource BgCardBrush}"
+                        BorderBrush="{StaticResource EmeraldBrush}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="10,3"
+                        Margin="8,0,0,0"
+                        VerticalAlignment="Center">
+                    <TextBlock x:Name="ApiStatusText"
+                               Text="API : ..."
+                               FontSize="11"
+                               Foreground="{StaticResource EmeraldBrush}" />
+                </Border>
+            </StackPanel>
+
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="🎲 Aléatoire Global"
+                        Style="{StaticResource VioletButton}"
+                        Click="RandomAll_Click"
+                        Margin="0,0,8,0" />
+                <Button x:Name="SafeModeBtn"
+                        Content="🛡️ Mode SFW"
+                        Style="{StaticResource EmeraldButton}"
+                        Click="ApplySafeMode_Click"
+                        ToolTip="Bascule entre les images de base (SFW) et les fonds précédents sur tous les écrans"
+                        Margin="0,0,8,0" />
+                <Button Content="🖼️ Choisir une image"
+                        Style="{StaticResource EmeraldButton}"
+                        Click="OpenPicker_Click"
+                        Margin="0,0,8,0" />
+                <Button x:Name="TimerToggleBtn"
+                        Content="⏸ Pause Minuterie"
+                        Click="TimerToggle_Click"
+                        Margin="0,0,8,0" />
+                <Button Content="🔄 Détecter écrans"
+                        Click="RefreshMonitors_Click"
+                        Margin="0,0,8,0" />
+                <Button Content="?"
+                        Width="34"
+                        Padding="0,6"
+                        FontWeight="Bold"
+                        FontSize="14"
+                        Click="OpenAbout_Click"
+                        ToolTip="À propos de Wallpaper Dream (version, fonctionnement &amp; lien Ko-fi)" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Schéma interactif des écrans (1..N) -->
+        <controls:MonitorMapControl x:Name="MainMonitorMap"
+                                    Grid.Row="1"
+                                    Height="155"
+                                    Margin="0,0,0,12" />
+
+        <!-- Onglets principaux -->
+        <TabControl Grid.Row="2">
+            <!-- ONGLET 1 : ÉCRANS & DOSSIERS -->
+            <TabItem Header="Écrans &amp; Dossiers">
+                <Grid Margin="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="360" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Paramètres de l'écran sélectionné -->
+                    <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="10">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+                            <StackPanel>
+                                <TextBlock x:Name="ScreenConfigHeader"
+                                           Text="Écran 1"
+                                           FontSize="15.5"
+                                           FontWeight="Bold"
+                                           Foreground="{StaticResource EmeraldBrush}" />
+                                <TextBlock x:Name="ScreenHardwareInfo"
+                                           FontSize="12"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           Margin="0,2,0,10" />
+
+                                <TextBlock Text="Nom personnalisé" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                                <TextBox x:Name="ScreenAliasBox" Margin="0,0,0,8" />
+
+                                <TextBlock Text="Mode d'ajustement (indépendant par écran)" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                                <ComboBox x:Name="FitModeCombo"
+                                          SelectionChanged="FitModeCombo_SelectionChanged"
+                                          Margin="0,0,0,6">
+                                    <ComboBoxItem Content="Remplir (Fill)" Tag="Fill" />
+                                    <ComboBoxItem Content="Ajuster (Fit)" Tag="Fit" />
+                                    <ComboBoxItem Content="Étirer (Stretch)" Tag="Stretch" />
+                                    <ComboBoxItem Content="Centrer (Center)" Tag="Center" />
+                                </ComboBox>
+
+                                <Border Background="#181227"
+                                        BorderBrush="#352B52"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="9,8"
+                                        Margin="0,2,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Bords / Bandes (modes Ajuster &amp; Centrer)"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{StaticResource VioletLightBrush}"
+                                                   Margin="0,0,0,6" />
+                                        <CheckBox x:Name="AmbientBlurCheck"
+                                                  Content="Fond flouté ambiant (au lieu de bandes unies)"
+                                                  Checked="AmbientBlurCheck_Changed"
+                                                  Unchecked="AmbientBlurCheck_Changed"
+                                                  ToolTip="Remplit les bandes avec une version floutée et assombrie de la même image" />
+                                        <StackPanel Orientation="Horizontal" Margin="0,8,0,6">
+                                            <TextBlock Text="Couleur :"
+                                                       FontSize="12"
+                                                       Foreground="{StaticResource TextMutedBrush}"
+                                                       VerticalAlignment="Center"
+                                                       Margin="0,0,6,0" />
+                                            <Border x:Name="BandColorSwatch"
+                                                    Width="26"
+                                                    Height="22"
+                                                    CornerRadius="5"
+                                                    BorderBrush="#6D5E96"
+                                                    BorderThickness="1"
+                                                    Background="#0D0B14"
+                                                    Margin="0,0,6,0"
+                                                    Cursor="Hand"
+                                                    MouseLeftButtonUp="PickBandColor_Click"
+                                                    ToolTip="Cliquer pour choisir une couleur libre" />
+                                            <TextBox x:Name="BandColorHexBox"
+                                                     Width="82"
+                                                     Padding="6,3"
+                                                     FontSize="12"
+                                                     VerticalContentAlignment="Center"
+                                                     ToolTip="Code couleur hexadécimal (#RRGGBB)"
+                                                     LostFocus="BandColorHexBox_LostFocus" />
+                                            <Button Content="🎨 Choisir"
+                                                    Padding="8,3"
+                                                    Margin="6,0,0,0"
+                                                    Click="PickBandColor_Click"
+                                                    ToolTip="Ouvrir la palette de couleurs libre Windows" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
+                                            <Button Width="24" Height="18" Padding="0" Margin="0,0,5,0"
+                                                    Background="#000000" Tag="#000000"
+                                                    Click="PresetBandColor_Click"
+                                                    ToolTip="Noir pur (#000000)" />
+                                            <Button Width="24" Height="18" Padding="0" Margin="0,0,5,0"
+                                                    Background="#0D0B14" Tag="#0D0B14"
+                                                    Click="PresetBandColor_Click"
+                                                    ToolTip="Obsidienne (#0D0B14 — défaut)" />
+                                            <Button Width="24" Height="18" Padding="0" Margin="0,0,5,0"
+                                                    Background="#1E1035" Tag="#1E1035"
+                                                    Click="PresetBandColor_Click"
+                                                    ToolTip="Violet sombre (#1E1035)" />
+                                            <Button Width="24" Height="18" Padding="0" Margin="0,0,5,0"
+                                                    Background="#0B241C" Tag="#0B241C"
+                                                    Click="PresetBandColor_Click"
+                                                    ToolTip="Émeraude sombre (#0B241C)" />
+                                            <Button Width="24" Height="18" Padding="0" Margin="0,0,5,0"
+                                                    Background="#1F242D" Tag="#1F242D"
+                                                    Click="PresetBandColor_Click"
+                                                    ToolTip="Gris ardoise (#1F242D)" />
+                                        </StackPanel>
+                                        <TextBlock x:Name="BorderFillHintText"
+                                                   FontSize="11"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{StaticResource TextMutedBrush}"
+                                                   Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="Filtre d'orientation (tirage aléatoire)" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                                <ComboBox x:Name="OrientationFilterCombo" Margin="0,0,0,8">
+                                    <ComboBoxItem Content="Toutes les images" Tag="All" />
+                                    <ComboBoxItem Content="Adapter à l'écran (Portrait / Paysage)" Tag="MatchMonitor" />
+                                    <ComboBoxItem Content="Paysage uniquement" Tag="LandscapeOnly" />
+                                    <ComboBoxItem Content="Portrait uniquement" Tag="PortraitOnly" />
+                                </ComboBox>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,10">
+                                    <CheckBox x:Name="ScreenAutoRotateCheck" Content="Minuterie sur cet écran (min) :" />
+                                    <TextBox x:Name="ScreenAutoMinutesBox" Width="54" Margin="8,0,0,0" />
+                                </StackPanel>
+
+                                <Button Content="💾 Enregistrer réglages écran"
+                                        Style="{StaticResource EmeraldButton}"
+                                        Click="SaveScreenProfile_Click"
+                                        Margin="0,0,0,12" />
+
+                                <TextBlock Text="Actions rapides sur cet écran"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource VioletLightBrush}"
+                                           Margin="0,0,0,6" />
+
+                                <UniformGrid Columns="2" Rows="5">
+                                    <Button Content="🎲 Aléatoire (Actif)" Margin="0,0,6,6" Click="RandomScreenActive_Click" />
+                                    <Button Content="⏮ Précédent" Margin="0,0,0,6" Click="PrevScreen_Click" />
+                                    <Button Content="🎲 Dossier A" Margin="0,0,6,6" Click="RandomScreenA_Click" />
+                                    <Button Content="🎲 Dossier B" Margin="0,0,0,6" Click="RandomScreenB_Click" />
+                                    <Button Content="🖼️ Choisir image" Style="{StaticResource VioletButton}" Margin="0,0,6,6" Click="OpenPickerHere_Click" />
+                                    <Button Content="🖱️ Curseur ici" Margin="0,0,0,6" Click="WarpCursorHere_Click" />
+                                    <Button Content="🛡️ Fond SFW" Style="{StaticResource EmeraldButton}" Margin="0,0,6,6" Click="ApplySafeModeHere_Click" ToolTip="Applique l'image SFW de base sur cet écran uniquement" />
+                                    <Button Content="🛡️ Choisir SFW" Margin="0,0,0,6" Click="ChooseSafeModeHere_Click" ToolTip="Choisir le fond SFW de base pour cet écran" />
+                                    <Button Content="🔁 Curseur suivant" Margin="0,0,6,0" Click="TestCursorNext_Click" />
+                                    <Button Content="⏮ Curseur précédent" Click="TestCursorPrev_Click" />
+                                </UniformGrid>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+
+                    <!-- Liste illimitée de dossiers pour cet écran -->
+                    <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                    <TextBlock Text="Dossiers sources de l'écran"
+                                               FontSize="15"
+                                               FontWeight="Bold" />
+                                    <TextBlock Text="Ajoute autant de dossiers que tu veux (Jour, Nuit, Favoris). Clique sur « 🖼️ Images » pour choisir un fond dans un dossier."
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{StaticResource TextMutedBrush}" />
+                                </StackPanel>
+                                <Button Grid.Column="1"
+                                        Content="＋ Ajouter un dossier"
+                                        Style="{StaticResource VioletButton}"
+                                        VerticalAlignment="Center"
+                                        Click="AddFolder_Click" />
+                            </Grid>
+
+                            <Border Grid.Row="1"
+                                    Background="{StaticResource BgCardBrush}"
+                                    CornerRadius="6"
+                                    Padding="10,6"
+                                    Margin="0,0,0,8">
+                                <TextBlock x:Name="CurrentWallpaperLabel"
+                                           Text="Fond actuel : —"
+                                           FontSize="12"
+                                           TextTrimming="CharacterEllipsis"
+                                           Foreground="{StaticResource TextMutedBrush}" />
+                            </Border>
+
+                            <ListBox x:Name="FoldersListBox"
+                                     Grid.Row="2"
+                                     HorizontalContentAlignment="Stretch"
+                                     Padding="4">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource BgCardBrush}"
+                                                BorderBrush="{StaticResource BorderBrushMain}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="10,8"
+                                                Margin="2,4">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <Border Grid.Column="0"
+                                                        Background="{StaticResource VioletDarkBrush}"
+                                                        CornerRadius="6"
+                                                        Width="30"
+                                                        Height="30"
+                                                        VerticalAlignment="Center"
+                                                        Margin="0,0,10,0">
+                                                    <TextBlock Text="{Binding SlotBadge}"
+                                                               FontWeight="Bold"
+                                                               HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center" />
+                                                </Border>
+
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" />
+                                                        <Border Background="{StaticResource EmeraldDarkBrush}"
+                                                                CornerRadius="8"
+                                                                Padding="6,1"
+                                                                Margin="8,0,0,0"
+                                                                Visibility="{Binding ActiveVisibility}">
+                                                            <TextBlock Text="Actif" FontSize="10.5" FontWeight="Bold" />
+                                                        </Border>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Path}"
+                                                               FontSize="11.5"
+                                                               Foreground="{StaticResource TextMutedBrush}"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <CheckBox Content="Sous-dossiers"
+                                                              IsChecked="{Binding IncludeSubdirectories}"
+                                                              Click="FolderSubdir_Click"
+                                                              Tag="{Binding Id}"
+                                                              Margin="0,0,8,0" />
+                                                    <Button Content="🖼️ Images"
+                                                            Style="{StaticResource EmeraldButton}"
+                                                            Padding="9,4"
+                                                            Margin="0,0,4,0"
+                                                            Tag="{Binding Id}"
+                                                            Click="OpenFolderImages_Click"
+                                                            ToolTip="Ouvrir le sélecteur visuel sur ce dossier" />
+                                                    <Button Content="Activer"
+                                                            Padding="8,4"
+                                                            Margin="0,0,4,0"
+                                                            Tag="{Binding Id}"
+                                                            Click="SetActiveFolder_Click" />
+                                                    <Button Content="Renommer"
+                                                            Padding="8,4"
+                                                            Margin="0,0,4,0"
+                                                            Tag="{Binding Id}"
+                                                            Click="RenameFolder_Click" />
+                                                    <Button Content="↑"
+                                                            Padding="7,4"
+                                                            Margin="0,0,4,0"
+                                                            Tag="{Binding Id}"
+                                                            Click="MoveFolderUp_Click" />
+                                                    <Button Content="↓"
+                                                            Padding="7,4"
+                                                            Margin="0,0,4,0"
+                                                            Tag="{Binding Id}"
+                                                            Click="MoveFolderDown_Click" />
+                                                    <Button Content="✕"
+                                                            Style="{StaticResource DangerButton}"
+                                                            Padding="8,4"
+                                                            Tag="{Binding Id}"
+                                                            Click="RemoveFolder_Click" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ONGLET 2 : RACCOURCIS & CURSEUR -->
+            <TabItem Header="Raccourcis &amp; Curseur">
+                <Grid Margin="6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="360" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Téléportation curseur -->
+                    <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="10">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+                            <StackPanel>
+                                <TextBlock Text="Téléportation du curseur"
+                                           FontSize="15"
+                                           FontWeight="Bold"
+                                           Foreground="{StaticResource EmeraldBrush}"
+                                           Margin="0,0,0,10" />
+
+                                <TextBlock Text="Position cible à l'arrivée" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                                <ComboBox x:Name="CursorModeCombo"
+                                          SelectionChanged="CursorSettings_Changed"
+                                          Margin="0,0,0,10">
+                                    <ComboBoxItem Content="Dernière position mémorisée sur l'écran" Tag="LastPosition" />
+                                    <ComboBoxItem Content="Centre exact de l'écran" Tag="Center" />
+                                </ComboBox>
+
+                                <CheckBox x:Name="CursorPulseCheck"
+                                          Content="Afficher un cercle pulse visuel autour du curseur"
+                                          Checked="CursorSettings_Changed"
+                                          Unchecked="CursorSettings_Changed"
+                                          Margin="0,0,0,12" />
+
+                                <TextBlock Text="Rotation entre les écrans"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource VioletLightBrush}"
+                                           Margin="0,0,0,6" />
+                                <UniformGrid Columns="2" Rows="1" Margin="0,0,0,10">
+                                    <Button Content="🔁 Écran suivant (1→2→3)"
+                                            Style="{StaticResource VioletButton}"
+                                            Click="TestCursorNext_Click"
+                                            Margin="0,0,6,0" />
+                                    <Button Content="⏮ Écran précédent"
+                                            Click="TestCursorPrev_Click" />
+                                </UniformGrid>
+
+                                <TextBlock Text="Aller directement à un écran"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource VioletLightBrush}"
+                                           Margin="0,0,0,6" />
+                                <WrapPanel x:Name="CursorDirectButtonsPanel" Margin="0,0,0,12" />
+
+                                <TextBlock Text="Ordre du Cycle Curseur"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource VioletLightBrush}"
+                                           Margin="0,0,0,6" />
+                                <ListBox x:Name="CursorCycleList" Height="165" Margin="0,0,0,8">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="4">
+                                                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                    <Button Content="↑" Padding="7,2" Margin="0,0,4,0" Tag="{Binding DevicePath}" Click="CycleUp_Click" />
+                                                    <Button Content="↓" Padding="7,2" Tag="{Binding DevicePath}" Click="CycleDown_Click" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <TextBlock Text="Ordre par défaut : Écran 1 → Écran 2 → Écran 3 → Écran 1. Utilise ↑/↓ pour personnaliser."
+                                           FontSize="11.5"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+
+                    <!-- Raccourcis clavier globaux -->
+                    <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <TextBlock Text="Raccourcis clavier globaux (Hotkeys)"
+                                               FontSize="15"
+                                               FontWeight="Bold" />
+                                    <TextBlock x:Name="HotkeyCaptureBanner"
+                                               Text="Clique sur « Capturer » puis appuie sur une combinaison (ex. Ctrl+Alt+1). Échap pour annuler."
+                                               FontSize="12"
+                                               Foreground="{StaticResource TextMutedBrush}" />
+                                </StackPanel>
+                            </DockPanel>
+
+                            <ListBox x:Name="HotkeysListBox" Grid.Row="1" HorizontalContentAlignment="Stretch" Padding="4">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource BgCardBrush}"
+                                                BorderBrush="{StaticResource BorderBrushMain}"
+                                                BorderThickness="1"
+                                                CornerRadius="7"
+                                                Padding="10,7"
+                                                Margin="2,3">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="165" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
+                                                    <TextBlock Text="{Binding ErrorText}"
+                                                               FontSize="11"
+                                                               Foreground="{StaticResource DangerBrush}"
+                                                               Visibility="{Binding ErrorVisibility}" />
+                                                </StackPanel>
+
+                                                <Border Grid.Column="1"
+                                                        Background="{StaticResource BgDeepBrush}"
+                                                        BorderBrush="{StaticResource BorderBrushMain}"
+                                                        BorderThickness="1"
+                                                        CornerRadius="5"
+                                                        Padding="8,4"
+                                                        Margin="8,0"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding GestureDisplay}"
+                                                               HorizontalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               FontFamily="Consolas"
+                                                               Foreground="{StaticResource EmeraldBrush}" />
+                                                </Border>
+
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                                    <Button Content="Capturer"
+                                                            Padding="10,4"
+                                                            Margin="0,0,6,0"
+                                                            Tag="{Binding ActionId}"
+                                                            Click="CaptureHotkey_Click" />
+                                                    <Button Content="Effacer"
+                                                            Padding="8,4"
+                                                            Tag="{Binding ActionId}"
+                                                            Click="ClearHotkey_Click" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ONGLET 3 : STREAM DECK & API -->
+            <TabItem Header="Stream Deck &amp; API">
+                <Grid Margin="6">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Style="{StaticResource CardBorder}" Margin="0,0,0,10">
+                        <DockPanel LastChildFill="False">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="Port HTTP local (127.0.0.1) :" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBox x:Name="ApiPortBox" Width="85" Margin="0,0,8,0" />
+                                <Button Content="Appliquer &amp; Redémarrer API"
+                                        Style="{StaticResource VioletButton}"
+                                        Click="RestartApi_Click"
+                                        Margin="0,0,16,0" />
+                                <TextBlock x:Name="ApiRuntimeDetails"
+                                           VerticalAlignment="Center"
+                                           Foreground="{StaticResource TextMutedBrush}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Grid.Row="1" Style="{StaticResource CardBorder}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0"
+                                       Text="Actions prêtes à copier dans Stream Deck (utilise wallctl.exe sans flash de console, ou une requête HTTP locale)"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       Margin="0,0,0,8" />
+
+                            <ListBox x:Name="StreamDeckActionsList" Grid.Row="1" HorizontalContentAlignment="Stretch" Padding="4">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource BgCardBrush}"
+                                                BorderBrush="{StaticResource BorderBrushMain}"
+                                                BorderThickness="1"
+                                                CornerRadius="7"
+                                                Padding="10,7"
+                                                Margin="2,3">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="230" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <TextBlock Grid.Column="0"
+                                                           Text="{Binding Title}"
+                                                           FontWeight="SemiBold"
+                                                           VerticalAlignment="Center" />
+
+                                                <TextBlock Grid.Column="1"
+                                                           Text="{Binding WallctlCommand}"
+                                                           FontFamily="Consolas"
+                                                           FontSize="12"
+                                                           Foreground="{StaticResource EmeraldBrush}"
+                                                           VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           Margin="8,0" />
+
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                                    <Button Content="Copier wallctl"
+                                                            Padding="9,4"
+                                                            Margin="0,0,6,0"
+                                                            Tag="{Binding WallctlCommand}"
+                                                            Click="CopyText_Click" />
+                                                    <Button Content="Copier URL"
+                                                            Padding="9,4"
+                                                            Margin="0,0,6,0"
+                                                            Tag="{Binding HttpUrl}"
+                                                            Click="CopyText_Click" />
+                                                    <Button Content="Tester"
+                                                            Style="{StaticResource EmeraldButton}"
+                                                            Padding="9,4"
+                                                            Tag="{Binding}"
+                                                            Click="TestApiAction_Click" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ONGLET 4 : PARAMÈTRES -->
+            <TabItem Header="Paramètres">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="6">
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Comportement Windows &amp; Minuterie"
+                                           FontSize="15"
+                                           FontWeight="Bold"
+                                           Foreground="{StaticResource EmeraldBrush}"
+                                           Margin="0,0,0,10" />
+
+                                <CheckBox x:Name="StartWithWindowsCheck"
+                                          Content="Lancer automatiquement au démarrage de Windows (silencieux dans la zone de notification --minimized)"
+                                          Checked="GeneralSettings_Changed"
+                                          Unchecked="GeneralSettings_Changed"
+                                          Margin="0,0,0,10" />
+
+                                <CheckBox x:Name="KeepPickerOpenSettingCheck"
+                                          Content="Garder le Sélecteur Visuel ouvert après un clic sur une miniature"
+                                          Checked="GeneralSettings_Changed"
+                                          Unchecked="GeneralSettings_Changed"
+                                          Margin="0,0,0,10" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                    <CheckBox x:Name="GlobalAutoRotateCheck"
+                                              Content="Minuterie globale (tous les écrans) toutes les"
+                                              Checked="GeneralSettings_Changed"
+                                              Unchecked="GeneralSettings_Changed" />
+                                    <TextBox x:Name="GlobalAutoMinutesBox" Width="56" Margin="8,0" />
+                                    <TextBlock Text="minutes" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <Button Content="Appliquer minuterie" Click="SaveGlobalMinutes_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Mode SFW — Fonds de base par écran"
+                                           FontSize="15"
+                                           FontWeight="Bold"
+                                           Foreground="{StaticResource EmeraldBrush}"
+                                           Margin="0,0,0,4" />
+                                <TextBlock Text="Choisis une image de base pour chaque écran détecté. Un clic sur « 🛡️ Mode SFW » (ou raccourci / Stream Deck) applique ces fonds sur tous tes écrans."
+                                           FontSize="12"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,10" />
+
+                                <ItemsControl x:Name="SafeModeScreensList" Margin="0,0,0,8">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{StaticResource BgCardBrush}"
+                                                    BorderBrush="{StaticResource BorderBrushMain}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="7"
+                                                    Padding="10,7"
+                                                    Margin="0,0,0,6">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="210" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0"
+                                                               Text="{Binding ScreenLabel}"
+                                                               FontWeight="SemiBold"
+                                                               VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="{Binding PathDisplay}"
+                                                               Foreground="{StaticResource TextMutedBrush}"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               VerticalAlignment="Center"
+                                                               Margin="8,0"
+                                                               ToolTip="{Binding SafePath}" />
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                                        <Button Content="🔍"
+                                                                Padding="8,4"
+                                                                Margin="0,0,6,0"
+                                                                IsEnabled="{Binding HasSafePath}"
+                                                                ToolTip="Agrandir l'image de base actuelle"
+                                                                Tag="{Binding ScreenIndex}"
+                                                                Click="PreviewSafeImage_Click" />
+                                                        <Button Content="🖼️ Choisir..."
+                                                                Style="{StaticResource EmeraldButton}"
+                                                                Padding="10,4"
+                                                                Margin="0,0,6,0"
+                                                                Tag="{Binding ScreenIndex}"
+                                                                Click="BrowseSafeImage_Click" />
+                                                        <Button Content="Effacer"
+                                                                Padding="8,4"
+                                                                Tag="{Binding ScreenIndex}"
+                                                                Click="ClearSafeImage_Click" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <CheckBox x:Name="SafeModePausesTimerCheck"
+                                          Content="Mettre la minuterie automatique en pause quand le Mode SFW est activé"
+                                          Checked="GeneralSettings_Changed"
+                                          Unchecked="GeneralSettings_Changed"
+                                          Margin="0,0,0,10" />
+
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="📸 Capturer fonds actuels"
+                                            Style="{StaticResource VioletButton}"
+                                            Click="CaptureSafeFromCurrent_Click"
+                                            Margin="0,0,8,0" />
+                                    <Button Content="🛡️ Appliquer Mode SFW maintenant"
+                                            Style="{StaticResource EmeraldButton}"
+                                            Click="ApplySafeMode_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Stockage portable &amp; Cache"
+                                           FontSize="15"
+                                           FontWeight="Bold"
+                                           Foreground="{StaticResource VioletLightBrush}"
+                                           Margin="0,0,0,8" />
+                                <TextBlock x:Name="StorageModeText" Margin="0,0,0,4" />
+                                <TextBlock x:Name="CacheStatsText" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,10" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="📂 Ouvrir le dossier des données"
+                                            Click="OpenDataDir_Click"
+                                            Margin="0,0,8,0" />
+                                    <Button Content="🧹 Vider le cache (miniatures &amp; rendus)"
+                                            Style="{StaticResource DangerButton}"
+                                            Click="ClearCache_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorder}">
+                            <DockPanel LastChildFill="False">
+                                <StackPanel>
+                                    <TextBlock Text="À propos de Wallpaper Dream" FontSize="15" FontWeight="Bold" />
+                                    <TextBlock Text="Gestionnaire multi-écrans natif Windows (.NET 9 WPF) — Made by Arrssenne"
+                                               Foreground="{StaticResource TextMutedBrush}"
+                                               Margin="0,3,0,0" />
+                                    <TextBlock Text="Cliquer sur (X) masque l'application dans le System Tray. Utilise « Quitter » pour fermer complètement."
+                                               FontSize="12"
+                                               Foreground="{StaticResource TextMutedBrush}"
+                                               Margin="0,3,0,0" />
+                                </StackPanel>
+                                <Button DockPanel.Dock="Right"
+                                        Content="Quitter complètement"
+                                        Style="{StaticResource DangerButton}"
+                                        Click="FullQuit_Click" />
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <!-- Barre d'état -->
+        <DockPanel Grid.Row="3" Margin="0,10,0,0">
+            <TextBlock x:Name="FooterStatusText"
+                       Text="Prêt — Cliquer sur (X) laisse Wallpaper Dream actif dans la zone de notification."
+                       Foreground="{StaticResource TextMutedBrush}" />
+        </DockPanel>
+    </Grid>
+</Window>

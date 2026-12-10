@@ -1,0 +1,7 @@
+<Project>
+  <PropertyGroup>
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath Condition="'$(TEMP)' != ''">$(TEMP)\WallpaperDream_build</ArtifactsPath>
+    <ArtifactsPath Condition="'$(TEMP)' == ''">$(LOCALAPPDATA)\WallpaperDream_build</ArtifactsPath>
+  </PropertyGroup>
+</Project>

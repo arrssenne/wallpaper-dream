@@ -1,0 +1,28 @@
+# Build outputs & intermediate files
+bin/
+obj/
+app/
+dist/
+TestResults/
+*.user
+*.suo
+*.pdb
+*.nupkg
+*.zip
+
+# IDE / Editor
+.vs/
+.vscode/
+.idea/
+
+# Local runtime, personal config & cache
+config.json
+runtime.json
+cache/
+
+# Internal local tracking notes
+SUIVI_LOCAL.md
+
+# OS
+Thumbs.db
+Desktop.ini

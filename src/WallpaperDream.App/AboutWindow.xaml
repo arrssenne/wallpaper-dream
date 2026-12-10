@@ -1,0 +1,228 @@
+<Window x:Class="WallpaperDream.App.AboutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="À propos — Wallpaper Dream"
+        Width="640"
+        Height="680"
+        MinWidth="520"
+        MinHeight="520"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgDeepBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- En-tête -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,14" LastChildFill="True">
+            <Image Source="pack://application:,,,/Assets/app_icon.ico"
+                   Width="48"
+                   Height="48"
+                   Margin="0,0,14,0"
+                   VerticalAlignment="Center" />
+            <StackPanel VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Wallpaper Dream"
+                               FontSize="22"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource TextPrimaryBrush}" />
+                    <Border Background="{StaticResource BgCardBrush}"
+                            BorderBrush="{StaticResource EmeraldBrush}"
+                            BorderThickness="1"
+                            CornerRadius="11"
+                            Padding="9,2"
+                            Margin="10,0,0,0"
+                            VerticalAlignment="Center">
+                        <TextBlock x:Name="VersionBadgeText"
+                                   Text="v1.0.0"
+                                   FontSize="11.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource EmeraldBrush}" />
+                    </Border>
+                    <Border Background="{StaticResource BgCardBrush}"
+                            BorderBrush="{StaticResource VioletBrush}"
+                            BorderThickness="1"
+                            CornerRadius="11"
+                            Padding="9,2"
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="✦ Made by Arrssenne"
+                                   FontSize="11.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource VioletLightBrush}" />
+                    </Border>
+                </StackPanel>
+                <TextBlock Text="Gestionnaire natif Windows de fonds d'écran multi-écrans &amp; utilitaire curseur"
+                           FontSize="12.5"
+                           Foreground="{StaticResource TextMutedBrush}"
+                           Margin="0,4,0,0" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Contenu défilable -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
+            <StackPanel>
+                <!-- 1. Présentation du programme -->
+                <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="À quoi sert Wallpaper Dream ?"
+                                   FontSize="14.5"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource EmeraldBrush}"
+                                   Margin="0,0,0,8" />
+                        <TextBlock TextWrapping="Wrap"
+                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   LineHeight="20"
+                                   Text="Conçu pour rester léger en arrière-plan dans la zone de notification Windows, Wallpaper Dream pilote indépendamment 1 à N écrans (paysage ou portrait) tout en offrant des raccourcis instantanés pour le quotidien :" />
+                        <TextBlock TextWrapping="Wrap"
+                                   Foreground="{StaticResource TextMutedBrush}"
+                                   Margin="0,8,0,0"
+                                   LineHeight="20">
+                            <Run Text="• " Foreground="{StaticResource EmeraldBrush}" FontWeight="Bold" />
+                            <Run Text="Détection automatique des moniteurs par identifiant matériel PnP et position exacte (API COM Windows " />
+                            <Run Text="IDesktopWallpaper" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <Run Text=")." /><LineBreak />
+                            <Run Text="• " Foreground="{StaticResource EmeraldBrush}" FontWeight="Bold" />
+                            <Run Text="Dossiers illimités par écran avec surveillance en direct (" />
+                            <Run Text="FileSystemWatcher" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <Run Text=") et historique anti-répétition (bouton Précédent)." /><LineBreak />
+                            <Run Text="• " Foreground="{StaticResource EmeraldBrush}" FontWeight="Bold" />
+                            <Run Text="Sélecteur visuel rapide virtualisé avec loupe grand format zoomable (" />
+                            <Run Text="🔍" FontWeight="Bold" />
+                            <Run Text="), filtrage instantané et prise en charge WebP / EXIF." /><LineBreak />
+                            <Run Text="• " Foreground="{StaticResource EmeraldBrush}" FontWeight="Bold" />
+                            <Run Text="Mode Ajuster / Centrer par écran avec " />
+                            <Run Text="fond flouté ambiant" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <Run Text=" (retrait en mémoire des bandes noires intégrées, sans jamais toucher aux originaux) et couleur libre des bandes." /><LineBreak />
+                            <Run Text="• " Foreground="{StaticResource EmeraldBrush}" FontWeight="Bold" />
+                            <Run Text="Mode SFW aller / retour (raccourci global, bouton dédié, par écran) mémorisant les fonds précédents et l'état de la minuterie." /><LineBreak />
+                            <Run Text="• " Foreground="{StaticResource EmeraldBrush}" FontWeight="Bold" />
+                            <Run Text="Téléportation rapide du curseur entre écrans (cycle 1→2→3 ou direct + effet visuel), API HTTP locale et outil silencieux " />
+                            <Run Text="wallctl.exe" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <Run Text=" pour Stream Deck." />
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- 2. Comment il a été conçu -->
+                <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Comment il a été conçu"
+                                   FontSize="14.5"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource VioletLightBrush}"
+                                   Margin="0,0,0,8" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="175" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Auteur" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
+                            <TextBlock Grid.Row="0" Grid.Column="1" Text="Arrssenne (Jean-François Fortier)" Margin="0,0,0,6" />
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Version" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
+                            <TextBlock x:Name="VersionDetailText" Grid.Row="1" Grid.Column="1" Text="1.0.0" Margin="0,0,0,6" />
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Environnement" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
+                            <TextBlock x:Name="RuntimeDetailText" Grid.Row="2" Grid.Column="1" Text=".NET 9" TextWrapping="Wrap" Margin="0,0,0,6" />
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Interface &amp; Windows" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="C# / .NET 9 WPF natif (PerMonitorV2), COM IDesktopWallpaper, Win32 (SetCursorPos, RegisterHotKey, barre sombre DWM)" TextWrapping="Wrap" Margin="0,0,0,6" />
+
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Moteur d'images" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Text="SixLabors.ImageSharp (miniatures 640 px Lanczos3, WebP, EXIF AutoOrient, pré-rendu en cache sans modifier les originaux)" TextWrapping="Wrap" Margin="0,0,0,6" />
+
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Confidentialité &amp; format" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,0" />
+                            <TextBlock Grid.Row="5" Grid.Column="1" Text="100 % local sans télémétrie, configuration portable config.json, édition autonome SingleFile (win-x64)" TextWrapping="Wrap" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3. Astuces rapides -->
+                <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Astuces rapides"
+                                   FontSize="14.5"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource EmeraldBrush}"
+                                   Margin="0,0,0,8" />
+                        <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" LineHeight="20">
+                            <Run Text="• Cliquer sur le bouton " />
+                            <Run Text="(X)" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <Run Text=" masque la fenêtre dans la zone de notification (System Tray) sans couper tes raccourcis ni ta minuterie. Pour quitter complètement, fais un clic droit sur l'icône près de l'horloge Windows → " />
+                            <Run Text="Quitter Wallpaper Dream" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <Run Text="." /><LineBreak />
+                            <Run Text="• Dans le sélecteur visuel ou la liste SFW, clique sur " />
+                            <Run Text="🔍" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <Run Text=" (ou utilise le " />
+                            <Run Text="clic molette" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                            <Run Text=" sur une miniature) pour ouvrir l'aperçu pleine résolution avec zoom." />
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <!-- 4. Soutenir sur Ko-fi -->
+                <Border Style="{StaticResource CardBorder}"
+                        Background="#1A132B"
+                        BorderBrush="{StaticResource VioletBrush}"
+                        Margin="0,0,0,4">
+                    <StackPanel>
+                        <TextBlock Text="Soutenir le projet (Ko-fi)"
+                                   FontSize="14.5"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource VioletLightBrush}"
+                                   Margin="0,0,0,6" />
+                        <TextBlock TextWrapping="Wrap"
+                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   LineHeight="20"
+                                   Text="Wallpaper Dream est gratuit, local et conçu avec soin. Si l'application te fait gagner du temps au quotidien et que tu veux encourager les futures mises à jour, tu peux offrir un café sur Ko-fi :" />
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <Button Content="☕ Soutenir sur Ko-fi"
+                                    Style="{StaticResource EmeraldButton}"
+                                    Click="OpenKofi_Click"
+                                    Margin="0,0,8,0"
+                                    ToolTip="Ouvre la page Ko-fi dans ton navigateur" />
+                            <Button Content="📋 Copier le lien"
+                                    Click="CopyKofi_Click"
+                                    ToolTip="Copie le lien Ko-fi dans le presse-papiers" />
+                        </StackPanel>
+                        <TextBlock Margin="0,10,0,0" FontSize="12">
+                            <Hyperlink NavigateUri="https://ko-fi.com/aobasuzukaze635628471"
+                                       RequestNavigate="KofiHyperlink_RequestNavigate"
+                                       Foreground="{StaticResource EmeraldBrush}">
+                                https://ko-fi.com/aobasuzukaze635628471
+                            </Hyperlink>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Pied de fenêtre -->
+        <DockPanel Grid.Row="2" Margin="0,12,0,0" LastChildFill="False">
+            <TextBlock x:Name="StatusText"
+                       VerticalAlignment="Center"
+                       FontSize="12"
+                       Foreground="{StaticResource EmeraldBrush}" />
+            <Button DockPanel.Dock="Right"
+                    Content="Fermer"
+                    IsCancel="True"
+                    Width="104"
+                    Click="Close_Click" />
+        </DockPanel>
+    </Grid>
+</Window>
