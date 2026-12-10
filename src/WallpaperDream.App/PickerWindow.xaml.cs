@@ -138,11 +138,15 @@ public partial class PickerWindow : Window
             _customBrowseFolderPath = null;
             if (_safeSelectionMode)
             {
-                SafeModeBannerText.Text = $"Mode SFW — Écran {idx} : clique sur une image pour la définir comme fond de base.";
+                SafeModeBannerText.Text = Loc.T(
+                    $"SFW Mode — Screen {idx}: click an image to set it as base wallpaper.",
+                    $"Mode SFW — Écran {idx} : clique sur une image pour la définir comme fond de base.");
             }
             RefreshScreenHeaderAndFolderTabs();
             ReloadImages();
         };
+
+        Loc.LanguageChanged += OnLanguageChanged;
 
         _watcherService.FolderImagesChanged += _ =>
         {
@@ -167,8 +171,10 @@ public partial class PickerWindow : Window
         _safeSelectionMode = false;
         _customBrowseFolderPath = null;
         SafeModeSelectBanner.Visibility = Visibility.Collapsed;
-        Title = "Wallpaper Dream — Sélecteur visuel rapide";
-        PickerStatusText.Text = "Clic gauche : appliquer immédiatement • Clic droit : options • Échap : fermer";
+        Title = Loc.T("Wallpaper Dream — Quick Visual Picker", "Wallpaper Dream — Sélecteur visuel rapide");
+        PickerStatusText.Text = Loc.T(
+            "Left-click: apply immediately • Right-click: options • Esc: close",
+            "Clic gauche : appliquer immédiatement • Clic droit : options • Échap : fermer");
         OpenInternal(screenIndex, initialFolderId);
     }
 
@@ -177,10 +183,44 @@ public partial class PickerWindow : Window
         _safeSelectionMode = true;
         _customBrowseFolderPath = null;
         SafeModeSelectBanner.Visibility = Visibility.Visible;
-        SafeModeBannerText.Text = $"Mode SFW — Écran {screenIndex} : clique sur une image pour la définir comme fond de base.";
-        Title = $"Wallpaper Dream — Choisir fond de base (Mode SFW) — Écran {screenIndex}";
-        PickerStatusText.Text = "Clic gauche sur une miniature : définir comme fond SFW • Échap : annuler";
+        SafeModeBannerText.Text = Loc.T(
+            $"SFW Mode — Screen {screenIndex}: click an image to set it as base wallpaper.",
+            $"Mode SFW — Écran {screenIndex} : clique sur une image pour la définir comme fond de base.");
+        Title = Loc.T(
+            $"Wallpaper Dream — Pick Base Wallpaper (SFW Mode) — Screen {screenIndex}",
+            $"Wallpaper Dream — Choisir fond de base (Mode SFW) — Écran {screenIndex}");
+        PickerStatusText.Text = Loc.T(
+            "Left-click thumbnail: set as SFW wallpaper • Esc: cancel",
+            "Clic gauche sur une miniature : définir comme fond SFW • Échap : annuler");
         OpenInternal(screenIndex, null);
+    }
+
+    private void OnLanguageChanged()
+    {
+        if (!IsVisible) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_safeSelectionMode)
+            {
+                SafeModeBannerText.Text = Loc.T(
+                    $"SFW Mode — Screen {_selectedScreenIndex}: click an image to set it as base wallpaper.",
+                    $"Mode SFW — Écran {_selectedScreenIndex} : clique sur une image pour la définir comme fond de base.");
+                Title = Loc.T(
+                    $"Wallpaper Dream — Pick Base Wallpaper (SFW Mode) — Screen {_selectedScreenIndex}",
+                    $"Wallpaper Dream — Choisir fond de base (Mode SFW) — Écran {_selectedScreenIndex}");
+                PickerStatusText.Text = Loc.T(
+                    "Left-click thumbnail: set as SFW wallpaper • Esc: cancel",
+                    "Clic gauche sur une miniature : définir comme fond SFW • Échap : annuler");
+            }
+            else
+            {
+                Title = Loc.T("Wallpaper Dream — Quick Visual Picker", "Wallpaper Dream — Sélecteur visuel rapide");
+                PickerStatusText.Text = Loc.T(
+                    "Left-click: apply immediately • Right-click: options • Esc: close",
+                    "Clic gauche : appliquer immédiatement • Clic droit : options • Échap : fermer");
+            }
+            RefreshScreenHeaderAndFolderTabs();
+        });
     }
 
     private void OpenInternal(int? screenIndex, string? initialFolderId)
@@ -220,6 +260,7 @@ public partial class PickerWindow : Window
     public void ForceClose()
     {
         _allowRealClose = true;
+        Loc.LanguageChanged -= OnLanguageChanged;
         ClearMemoryThumbnails();
         Close();
     }
@@ -266,17 +307,17 @@ public partial class PickerWindow : Window
 
         if (mon is not null)
         {
-            SelectedScreenLabel.Text = $"{mon.DisplayName} (Écran {mon.Index})";
+            SelectedScreenLabel.Text = Loc.T($"{mon.DisplayName} (Screen {mon.Index})", $"{mon.DisplayName} (Écran {mon.Index})");
             SelectedScreenDetails.Text = $"{mon.Width}×{mon.Height} • {mon.OrientationLabel} • {profile?.FitMode}";
         }
         else
         {
-            SelectedScreenLabel.Text = "Aucun écran détecté";
+            SelectedScreenLabel.Text = Loc.T("No screen detected", "Aucun écran détecté");
             SelectedScreenDetails.Text = string.Empty;
         }
 
         FolderTabsPanel.Children.Clear();
-        AddFolderTabButton("Tous les dossiers", "ALL");
+        AddFolderTabButton(Loc.T("All folders", "Tous les dossiers"), "ALL");
 
         if (profile is not null)
         {
@@ -361,7 +402,7 @@ public partial class PickerWindow : Window
     {
         var dlg = new Microsoft.Win32.OpenFolderDialog
         {
-            Title = $"Choisir un dossier d'images pour Écran {_selectedScreenIndex}"
+            Title = Loc.T($"Choose an image folder for Screen {_selectedScreenIndex}", $"Choisir un dossier d'images pour Écran {_selectedScreenIndex}")
         };
         if (dlg.ShowDialog() == true && !string.IsNullOrWhiteSpace(dlg.FolderName))
         {
@@ -477,7 +518,7 @@ public partial class PickerWindow : Window
                 this,
                 paths,
                 idx,
-                $"🛡️ Choisir comme fond SFW (Écran {_selectedScreenIndex})",
+                Loc.T($"🛡️ Pick as SFW wallpaper (Screen {_selectedScreenIndex})", $"🛡️ Choisir comme fond SFW (Écran {_selectedScreenIndex})"),
                 path =>
                 {
                     var prof = _wallpaperService.GetProfile(_selectedScreenIndex);
@@ -496,7 +537,7 @@ public partial class PickerWindow : Window
                 this,
                 paths,
                 idx,
-                $"✅ Appliquer sur Écran {_selectedScreenIndex}",
+                Loc.T($"✅ Apply to Screen {_selectedScreenIndex}", $"✅ Appliquer sur Écran {_selectedScreenIndex}"),
                 path => ApplyAndMaybeCloseAsync(_selectedScreenIndex, path));
         }
     }
@@ -516,7 +557,7 @@ public partial class PickerWindow : Window
         if (sender is not FrameworkElement { DataContext: PickerTileVm vm } fe) return;
 
         var cm = new ContextMenu();
-        var zoomItem = new MenuItem { Header = "🔍 Agrandir l'aperçu (Zoom)" };
+        var zoomItem = new MenuItem { Header = Loc.T("🔍 Enlarge preview (Zoom)", "🔍 Agrandir l'aperçu (Zoom)") };
         zoomItem.Click += (_, _) => OpenPreviewForTile(vm);
         cm.Items.Add(zoomItem);
         cm.Items.Add(new Separator());
@@ -524,27 +565,29 @@ public partial class PickerWindow : Window
         foreach (var mon in _wallpaperService.Monitors)
         {
             int targetIdx = mon.Index;
-            var mi = new MenuItem { Header = $"Appliquer sur Écran {targetIdx} ({mon.DisplayName})" };
+            var mi = new MenuItem { Header = Loc.T($"Apply to Screen {targetIdx} ({mon.DisplayName})", $"Appliquer sur Écran {targetIdx} ({mon.DisplayName})") };
             mi.Click += async (_, _) => await ApplyAndMaybeCloseAsync(targetIdx, vm.Entry.FilePath);
             cm.Items.Add(mi);
         }
 
         cm.Items.Add(new Separator());
 
-        var setSafe = new MenuItem { Header = $"🛡️ Définir comme fond SFW (Écran {_selectedScreenIndex})" };
+        var setSafe = new MenuItem { Header = Loc.T($"🛡️ Set as SFW wallpaper (Screen {_selectedScreenIndex})", $"🛡️ Définir comme fond SFW (Écran {_selectedScreenIndex})") };
         setSafe.Click += (_, _) =>
         {
             var prof = _wallpaperService.GetProfile(_selectedScreenIndex);
             if (prof is null) return;
             prof.SafeWallpaperPath = vm.Entry.FilePath;
             _wallpaperService.SaveConfig();
-            PickerStatusText.Text = $"Fond SFW enregistré pour Écran {_selectedScreenIndex} : {vm.Entry.FileName}";
+            PickerStatusText.Text = Loc.T(
+                $"SFW wallpaper saved for Screen {_selectedScreenIndex}: {vm.Entry.FileName}",
+                $"Fond SFW enregistré pour Écran {_selectedScreenIndex} : {vm.Entry.FileName}");
         };
         cm.Items.Add(setSafe);
 
         cm.Items.Add(new Separator());
 
-        var reveal = new MenuItem { Header = "Ouvrir dans l'Explorateur" };
+        var reveal = new MenuItem { Header = Loc.T("Show in File Explorer", "Ouvrir dans l'Explorateur") };
         reveal.Click += (_, _) =>
         {
             try
@@ -557,7 +600,7 @@ public partial class PickerWindow : Window
         };
         cm.Items.Add(reveal);
 
-        var copyPath = new MenuItem { Header = "Copier le chemin" };
+        var copyPath = new MenuItem { Header = Loc.T("Copy Path", "Copier le chemin") };
         copyPath.Click += (_, _) => Clipboard.SetText(vm.Entry.FilePath);
         cm.Items.Add(copyPath);
 
@@ -567,11 +610,13 @@ public partial class PickerWindow : Window
 
     private async Task ApplyAndMaybeCloseAsync(int screenIndex, string filePath)
     {
-        PickerStatusText.Text = $"Application sur Écran {screenIndex} : {Path.GetFileName(filePath)}...";
+        PickerStatusText.Text = Loc.T(
+            $"Applying to Screen {screenIndex}: {Path.GetFileName(filePath)}...",
+            $"Application sur Écran {screenIndex} : {Path.GetFileName(filePath)}...");
         bool ok = await _wallpaperService.ApplyWallpaperAsync(screenIndex, filePath);
         PickerStatusText.Text = ok
-            ? $"Appliqué sur Écran {screenIndex} : {Path.GetFileName(filePath)}"
-            : $"Échec de l'application sur Écran {screenIndex}.";
+            ? Loc.T($"Applied to Screen {screenIndex}: {Path.GetFileName(filePath)}", $"Appliqué sur Écran {screenIndex} : {Path.GetFileName(filePath)}")
+            : Loc.T($"Failed to apply to Screen {screenIndex}.", $"Échec de l'application sur Écran {screenIndex}.");
 
         if (ok && !_wallpaperService.Config.KeepPickerOpenOnApply)
         {
@@ -584,7 +629,9 @@ public partial class PickerWindow : Window
         string? applied = await _wallpaperService.RandomScreenAsync(_selectedScreenIndex, _selectedFolderSelector);
         if (applied is not null)
         {
-            PickerStatusText.Text = $"Aléatoire Écran {_selectedScreenIndex} : {Path.GetFileName(applied)}";
+            PickerStatusText.Text = Loc.T(
+                $"Random Screen {_selectedScreenIndex}: {Path.GetFileName(applied)}",
+                $"Aléatoire Écran {_selectedScreenIndex} : {Path.GetFileName(applied)}");
         }
     }
 
@@ -593,7 +640,9 @@ public partial class PickerWindow : Window
         string? applied = await _wallpaperService.PreviousWallpaperAsync(_selectedScreenIndex);
         if (applied is not null)
         {
-            PickerStatusText.Text = $"Précédent Écran {_selectedScreenIndex} : {Path.GetFileName(applied)}";
+            PickerStatusText.Text = Loc.T(
+                $"Previous Screen {_selectedScreenIndex}: {Path.GetFileName(applied)}",
+                $"Précédent Écran {_selectedScreenIndex} : {Path.GetFileName(applied)}");
         }
     }
 

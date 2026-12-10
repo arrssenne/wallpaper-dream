@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:WallpaperDream.App.Controls"
-        Title="Wallpaper Dream — Made by Arrssenne"
+        Title="{DynamicResource S_AppTitle}"
         Width="1180"
         Height="820"
         MinWidth="920"
@@ -23,7 +23,7 @@
         <!-- En-tête + actions rapides -->
         <DockPanel Grid.Row="0" Margin="0,0,0,10" LastChildFill="False">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="Wallpaper Dream"
+                <TextBlock Text="{DynamicResource S_HeaderTitle}"
                            FontSize="20"
                            FontWeight="Bold"
                            Foreground="{StaticResource TextPrimaryBrush}" />
@@ -34,7 +34,7 @@
                         Padding="10,3"
                         Margin="12,0,0,0"
                         VerticalAlignment="Center">
-                    <TextBlock Text="✦ Made by Arrssenne"
+                    <TextBlock Text="{DynamicResource S_MadeBy}"
                                FontSize="11"
                                FontWeight="SemiBold"
                                Foreground="{StaticResource VioletLightBrush}" />
@@ -55,26 +55,30 @@
             </StackPanel>
 
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                <Button Content="🎲 Aléatoire Global"
+                <Button Content="{DynamicResource S_Top_RandomAll}"
                         Style="{StaticResource VioletButton}"
                         Click="RandomAll_Click"
                         Margin="0,0,8,0" />
                 <Button x:Name="SafeModeBtn"
-                        Content="🛡️ Mode SFW"
+                        Content="{DynamicResource S_Top_SafeMode}"
                         Style="{StaticResource EmeraldButton}"
                         Click="ApplySafeMode_Click"
-                        ToolTip="Bascule entre les images de base (SFW) et les fonds précédents sur tous les écrans"
+                        ToolTip="{DynamicResource S_Top_SafeMode_Tooltip}"
                         Margin="0,0,8,0" />
-                <Button Content="🖼️ Choisir une image"
+                <Button Content="{DynamicResource S_Top_PickImage}"
                         Style="{StaticResource EmeraldButton}"
                         Click="OpenPicker_Click"
                         Margin="0,0,8,0" />
                 <Button x:Name="TimerToggleBtn"
-                        Content="⏸ Pause Minuterie"
+                        Content="{DynamicResource S_Top_TimerPause}"
                         Click="TimerToggle_Click"
                         Margin="0,0,8,0" />
-                <Button Content="🔄 Détecter écrans"
+                <Button Content="{DynamicResource S_Top_DetectScreens}"
                         Click="RefreshMonitors_Click"
+                        Margin="0,0,8,0" />
+                <Button Content="{DynamicResource S_Top_Feedback}"
+                        Click="OpenFeedback_Click"
+                        ToolTip="{DynamicResource S_Top_Feedback_Tooltip}"
                         Margin="0,0,8,0" />
                 <Button Content="?"
                         Width="34"
@@ -82,7 +86,7 @@
                         FontWeight="Bold"
                         FontSize="14"
                         Click="OpenAbout_Click"
-                        ToolTip="À propos de Wallpaper Dream (version, fonctionnement &amp; lien Ko-fi)" />
+                        ToolTip="{DynamicResource S_Top_About_Tooltip}" />
             </StackPanel>
         </DockPanel>
 
@@ -95,7 +99,7 @@
         <!-- Onglets principaux -->
         <TabControl Grid.Row="2">
             <!-- ONGLET 1 : ÉCRANS & DOSSIERS -->
-            <TabItem Header="Écrans &amp; Dossiers">
+            <TabItem Header="{DynamicResource S_Tab_ScreensFolders}">
                 <Grid Margin="6">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="360" />
@@ -108,7 +112,7 @@
                         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                             <StackPanel>
                                 <TextBlock x:Name="ScreenConfigHeader"
-                                           Text="Écran 1"
+                                           Text="Screen 1"
                                            FontSize="15.5"
                                            FontWeight="Bold"
                                            Foreground="{StaticResource EmeraldBrush}" />
@@ -117,17 +121,17 @@
                                            Foreground="{StaticResource TextMutedBrush}"
                                            Margin="0,2,0,10" />
 
-                                <TextBlock Text="Nom personnalisé" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                                <TextBlock Text="{DynamicResource S_Screen_CustomName}" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
                                 <TextBox x:Name="ScreenAliasBox" Margin="0,0,0,8" />
 
-                                <TextBlock Text="Mode d'ajustement (indépendant par écran)" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                                <TextBlock Text="{DynamicResource S_Screen_FitMode}" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
                                 <ComboBox x:Name="FitModeCombo"
                                           SelectionChanged="FitModeCombo_SelectionChanged"
                                           Margin="0,0,0,6">
-                                    <ComboBoxItem Content="Remplir (Fill)" Tag="Fill" />
-                                    <ComboBoxItem Content="Ajuster (Fit)" Tag="Fit" />
-                                    <ComboBoxItem Content="Étirer (Stretch)" Tag="Stretch" />
-                                    <ComboBoxItem Content="Centrer (Center)" Tag="Center" />
+                                    <ComboBoxItem Content="{DynamicResource S_Fit_Fill}" Tag="Fill" />
+                                    <ComboBoxItem Content="{DynamicResource S_Fit_Fit}" Tag="Fit" />
+                                    <ComboBoxItem Content="{DynamicResource S_Fit_Stretch}" Tag="Stretch" />
+                                    <ComboBoxItem Content="{DynamicResource S_Fit_Center}" Tag="Center" />
                                 </ComboBox>
 
                                 <Border Background="#181227"
@@ -137,18 +141,18 @@
                                         Padding="9,8"
                                         Margin="0,2,0,10">
                                     <StackPanel>
-                                        <TextBlock Text="Bords / Bandes (modes Ajuster &amp; Centrer)"
+                                        <TextBlock Text="{DynamicResource S_Borders_Title}"
                                                    FontSize="12"
                                                    FontWeight="SemiBold"
                                                    Foreground="{StaticResource VioletLightBrush}"
                                                    Margin="0,0,0,6" />
                                         <CheckBox x:Name="AmbientBlurCheck"
-                                                  Content="Fond flouté ambiant (au lieu de bandes unies)"
+                                                  Content="{DynamicResource S_Borders_AmbientBlur}"
                                                   Checked="AmbientBlurCheck_Changed"
                                                   Unchecked="AmbientBlurCheck_Changed"
-                                                  ToolTip="Remplit les bandes avec une version floutée et assombrie de la même image" />
+                                                  ToolTip="{DynamicResource S_Borders_AmbientBlur_Tip}" />
                                         <StackPanel Orientation="Horizontal" Margin="0,8,0,6">
-                                            <TextBlock Text="Couleur :"
+                                            <TextBlock Text="{DynamicResource S_Borders_ColorLabel}"
                                                        FontSize="12"
                                                        Foreground="{StaticResource TextMutedBrush}"
                                                        VerticalAlignment="Center"
@@ -163,41 +167,41 @@
                                                     Margin="0,0,6,0"
                                                     Cursor="Hand"
                                                     MouseLeftButtonUp="PickBandColor_Click"
-                                                    ToolTip="Cliquer pour choisir une couleur libre" />
+                                                    ToolTip="{DynamicResource S_Borders_SwatchTip}" />
                                             <TextBox x:Name="BandColorHexBox"
                                                      Width="82"
                                                      Padding="6,3"
                                                      FontSize="12"
                                                      VerticalContentAlignment="Center"
-                                                     ToolTip="Code couleur hexadécimal (#RRGGBB)"
+                                                     ToolTip="{DynamicResource S_Borders_HexTip}"
                                                      LostFocus="BandColorHexBox_LostFocus" />
-                                            <Button Content="🎨 Choisir"
+                                            <Button Content="{DynamicResource S_Borders_PickBtn}"
                                                     Padding="8,3"
                                                     Margin="6,0,0,0"
                                                     Click="PickBandColor_Click"
-                                                    ToolTip="Ouvrir la palette de couleurs libre Windows" />
+                                                    ToolTip="{DynamicResource S_Borders_PickTip}" />
                                         </StackPanel>
                                         <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
                                             <Button Width="24" Height="18" Padding="0" Margin="0,0,5,0"
                                                     Background="#000000" Tag="#000000"
                                                     Click="PresetBandColor_Click"
-                                                    ToolTip="Noir pur (#000000)" />
+                                                    ToolTip="{DynamicResource S_Borders_BlackTip}" />
                                             <Button Width="24" Height="18" Padding="0" Margin="0,0,5,0"
                                                     Background="#0D0B14" Tag="#0D0B14"
                                                     Click="PresetBandColor_Click"
-                                                    ToolTip="Obsidienne (#0D0B14 — défaut)" />
+                                                    ToolTip="{DynamicResource S_Borders_ObsidianTip}" />
                                             <Button Width="24" Height="18" Padding="0" Margin="0,0,5,0"
                                                     Background="#1E1035" Tag="#1E1035"
                                                     Click="PresetBandColor_Click"
-                                                    ToolTip="Violet sombre (#1E1035)" />
+                                                    ToolTip="{DynamicResource S_Borders_VioletTip}" />
                                             <Button Width="24" Height="18" Padding="0" Margin="0,0,5,0"
                                                     Background="#0B241C" Tag="#0B241C"
                                                     Click="PresetBandColor_Click"
-                                                    ToolTip="Émeraude sombre (#0B241C)" />
+                                                    ToolTip="{DynamicResource S_Borders_EmeraldTip}" />
                                             <Button Width="24" Height="18" Padding="0" Margin="0,0,5,0"
                                                     Background="#1F242D" Tag="#1F242D"
                                                     Click="PresetBandColor_Click"
-                                                    ToolTip="Gris ardoise (#1F242D)" />
+                                                    ToolTip="{DynamicResource S_Borders_SlateTip}" />
                                         </StackPanel>
                                         <TextBlock x:Name="BorderFillHintText"
                                                    FontSize="11"
@@ -207,40 +211,40 @@
                                     </StackPanel>
                                 </Border>
 
-                                <TextBlock Text="Filtre d'orientation (tirage aléatoire)" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                                <TextBlock Text="{DynamicResource S_Orientation_Label}" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
                                 <ComboBox x:Name="OrientationFilterCombo" Margin="0,0,0,8">
-                                    <ComboBoxItem Content="Toutes les images" Tag="All" />
-                                    <ComboBoxItem Content="Adapter à l'écran (Portrait / Paysage)" Tag="MatchMonitor" />
-                                    <ComboBoxItem Content="Paysage uniquement" Tag="LandscapeOnly" />
-                                    <ComboBoxItem Content="Portrait uniquement" Tag="PortraitOnly" />
+                                    <ComboBoxItem Content="{DynamicResource S_Orient_All}" Tag="All" />
+                                    <ComboBoxItem Content="{DynamicResource S_Orient_MatchMonitor}" Tag="MatchMonitor" />
+                                    <ComboBoxItem Content="{DynamicResource S_Orient_Landscape}" Tag="LandscapeOnly" />
+                                    <ComboBoxItem Content="{DynamicResource S_Orient_Portrait}" Tag="PortraitOnly" />
                                 </ComboBox>
 
                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,10">
-                                    <CheckBox x:Name="ScreenAutoRotateCheck" Content="Minuterie sur cet écran (min) :" />
+                                    <CheckBox x:Name="ScreenAutoRotateCheck" Content="{DynamicResource S_Screen_TimerCheck}" />
                                     <TextBox x:Name="ScreenAutoMinutesBox" Width="54" Margin="8,0,0,0" />
                                 </StackPanel>
 
-                                <Button Content="💾 Enregistrer réglages écran"
+                                <Button Content="{DynamicResource S_Screen_SaveBtn}"
                                         Style="{StaticResource EmeraldButton}"
                                         Click="SaveScreenProfile_Click"
                                         Margin="0,0,0,12" />
 
-                                <TextBlock Text="Actions rapides sur cet écran"
+                                <TextBlock Text="{DynamicResource S_Screen_QuickActions}"
                                            FontWeight="SemiBold"
                                            Foreground="{StaticResource VioletLightBrush}"
                                            Margin="0,0,0,6" />
 
                                 <UniformGrid Columns="2" Rows="5">
-                                    <Button Content="🎲 Aléatoire (Actif)" Margin="0,0,6,6" Click="RandomScreenActive_Click" />
-                                    <Button Content="⏮ Précédent" Margin="0,0,0,6" Click="PrevScreen_Click" />
-                                    <Button Content="🎲 Dossier A" Margin="0,0,6,6" Click="RandomScreenA_Click" />
-                                    <Button Content="🎲 Dossier B" Margin="0,0,0,6" Click="RandomScreenB_Click" />
-                                    <Button Content="🖼️ Choisir image" Style="{StaticResource VioletButton}" Margin="0,0,6,6" Click="OpenPickerHere_Click" />
-                                    <Button Content="🖱️ Curseur ici" Margin="0,0,0,6" Click="WarpCursorHere_Click" />
-                                    <Button Content="🛡️ Fond SFW" Style="{StaticResource EmeraldButton}" Margin="0,0,6,6" Click="ApplySafeModeHere_Click" ToolTip="Applique l'image SFW de base sur cet écran uniquement" />
-                                    <Button Content="🛡️ Choisir SFW" Margin="0,0,0,6" Click="ChooseSafeModeHere_Click" ToolTip="Choisir le fond SFW de base pour cet écran" />
-                                    <Button Content="🔁 Curseur suivant" Margin="0,0,6,0" Click="TestCursorNext_Click" />
-                                    <Button Content="⏮ Curseur précédent" Click="TestCursorPrev_Click" />
+                                    <Button Content="{DynamicResource S_Screen_RandActive}" Margin="0,0,6,6" Click="RandomScreenActive_Click" />
+                                    <Button Content="{DynamicResource S_Screen_Prev}" Margin="0,0,0,6" Click="PrevScreen_Click" />
+                                    <Button Content="{DynamicResource S_Screen_FolderA}" Margin="0,0,6,6" Click="RandomScreenA_Click" />
+                                    <Button Content="{DynamicResource S_Screen_FolderB}" Margin="0,0,0,6" Click="RandomScreenB_Click" />
+                                    <Button Content="{DynamicResource S_Screen_ChooseImg}" Style="{StaticResource VioletButton}" Margin="0,0,6,6" Click="OpenPickerHere_Click" />
+                                    <Button Content="{DynamicResource S_Screen_CursorHere}" Margin="0,0,0,6" Click="WarpCursorHere_Click" />
+                                    <Button Content="{DynamicResource S_Screen_SafeHere}" Style="{StaticResource EmeraldButton}" Margin="0,0,6,6" Click="ApplySafeModeHere_Click" ToolTip="{DynamicResource S_Screen_SafeHereTip}" />
+                                    <Button Content="{DynamicResource S_Screen_ChooseSafe}" Margin="0,0,0,6" Click="ChooseSafeModeHere_Click" ToolTip="{DynamicResource S_Screen_ChooseSafeTip}" />
+                                    <Button Content="{DynamicResource S_Screen_CursorNext}" Margin="0,0,6,0" Click="TestCursorNext_Click" />
+                                    <Button Content="{DynamicResource S_Screen_CursorPrev}" Click="TestCursorPrev_Click" />
                                 </UniformGrid>
                             </StackPanel>
                         </ScrollViewer>
@@ -261,16 +265,16 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                    <TextBlock Text="Dossiers sources de l'écran"
+                                    <TextBlock Text="{DynamicResource S_Folders_Title}"
                                                FontSize="15"
                                                FontWeight="Bold" />
-                                    <TextBlock Text="Ajoute autant de dossiers que tu veux (Jour, Nuit, Favoris). Clique sur « 🖼️ Images » pour choisir un fond dans un dossier."
+                                    <TextBlock Text="{DynamicResource S_Folders_Subtitle}"
                                                FontSize="12"
                                                TextWrapping="Wrap"
                                                Foreground="{StaticResource TextMutedBrush}" />
                                 </StackPanel>
                                 <Button Grid.Column="1"
-                                        Content="＋ Ajouter un dossier"
+                                        Content="{DynamicResource S_Folders_AddBtn}"
                                         Style="{StaticResource VioletButton}"
                                         VerticalAlignment="Center"
                                         Click="AddFolder_Click" />
@@ -323,39 +327,39 @@
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
                                                     <StackPanel Orientation="Horizontal">
                                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" />
-                                                        <Border Background="{StaticResource EmeraldDarkBrush}"
-                                                                CornerRadius="8"
-                                                                Padding="6,1"
-                                                                Margin="8,0,0,0"
-                                                                Visibility="{Binding ActiveVisibility}">
-                                                            <TextBlock Text="Actif" FontSize="10.5" FontWeight="Bold" />
-                                                        </Border>
+                                                            <Border Background="{StaticResource EmeraldDarkBrush}"
+                                                                    CornerRadius="8"
+                                                                    Padding="6,1"
+                                                                    Margin="8,0,0,0"
+                                                                    Visibility="{Binding ActiveVisibility}">
+                                                                <TextBlock Text="{DynamicResource S_Folder_ActiveBadge}" FontSize="10.5" FontWeight="Bold" />
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding Path}"
+                                                                   FontSize="11.5"
+                                                                   Foreground="{StaticResource TextMutedBrush}"
+                                                                   TextTrimming="CharacterEllipsis" />
                                                     </StackPanel>
-                                                    <TextBlock Text="{Binding Path}"
-                                                               FontSize="11.5"
-                                                               Foreground="{StaticResource TextMutedBrush}"
-                                                               TextTrimming="CharacterEllipsis" />
-                                                </StackPanel>
 
-                                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <CheckBox Content="Sous-dossiers"
-                                                              IsChecked="{Binding IncludeSubdirectories}"
-                                                              Click="FolderSubdir_Click"
-                                                              Tag="{Binding Id}"
-                                                              Margin="0,0,8,0" />
-                                                    <Button Content="🖼️ Images"
-                                                            Style="{StaticResource EmeraldButton}"
-                                                            Padding="9,4"
-                                                            Margin="0,0,4,0"
-                                                            Tag="{Binding Id}"
-                                                            Click="OpenFolderImages_Click"
-                                                            ToolTip="Ouvrir le sélecteur visuel sur ce dossier" />
-                                                    <Button Content="Activer"
-                                                            Padding="8,4"
-                                                            Margin="0,0,4,0"
-                                                            Tag="{Binding Id}"
-                                                            Click="SetActiveFolder_Click" />
-                                                    <Button Content="Renommer"
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <CheckBox Content="{DynamicResource S_Folder_Subdirs}"
+                                                                  IsChecked="{Binding IncludeSubdirectories}"
+                                                                  Click="FolderSubdir_Click"
+                                                                  Tag="{Binding Id}"
+                                                                  Margin="0,0,8,0" />
+                                                        <Button Content="{DynamicResource S_Folder_ImagesBtn}"
+                                                                Style="{StaticResource EmeraldButton}"
+                                                                Padding="9,4"
+                                                                Margin="0,0,4,0"
+                                                                Tag="{Binding Id}"
+                                                                Click="OpenFolderImages_Click"
+                                                                ToolTip="{DynamicResource S_Folder_ImagesTip}" />
+                                                        <Button Content="{DynamicResource S_Folder_SetActive}"
+                                                                Padding="8,4"
+                                                                Margin="0,0,4,0"
+                                                                Tag="{Binding Id}"
+                                                                Click="SetActiveFolder_Click" />
+                                                        <Button Content="{DynamicResource S_Folder_Rename}"
                                                             Padding="8,4"
                                                             Margin="0,0,4,0"
                                                             Tag="{Binding Id}"
@@ -387,7 +391,7 @@
             </TabItem>
 
             <!-- ONGLET 2 : RACCOURCIS & CURSEUR -->
-            <TabItem Header="Raccourcis &amp; Curseur">
+            <TabItem Header="{DynamicResource S_Tab_HotkeysCursor}">
                 <Grid Margin="6">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="360" />
@@ -399,46 +403,46 @@
                     <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="10">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                             <StackPanel>
-                                <TextBlock Text="Téléportation du curseur"
+                                <TextBlock Text="{DynamicResource S_Cursor_Title}"
                                            FontSize="15"
                                            FontWeight="Bold"
                                            Foreground="{StaticResource EmeraldBrush}"
                                            Margin="0,0,0,10" />
 
-                                <TextBlock Text="Position cible à l'arrivée" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                                <TextBlock Text="{DynamicResource S_Cursor_TargetLabel}" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
                                 <ComboBox x:Name="CursorModeCombo"
                                           SelectionChanged="CursorSettings_Changed"
                                           Margin="0,0,0,10">
-                                    <ComboBoxItem Content="Dernière position mémorisée sur l'écran" Tag="LastPosition" />
-                                    <ComboBoxItem Content="Centre exact de l'écran" Tag="Center" />
+                                    <ComboBoxItem Content="{DynamicResource S_Cursor_ModeLast}" Tag="LastPosition" />
+                                    <ComboBoxItem Content="{DynamicResource S_Cursor_ModeCenter}" Tag="Center" />
                                 </ComboBox>
 
                                 <CheckBox x:Name="CursorPulseCheck"
-                                          Content="Afficher un cercle pulse visuel autour du curseur"
+                                          Content="{DynamicResource S_Cursor_PulseCheck}"
                                           Checked="CursorSettings_Changed"
                                           Unchecked="CursorSettings_Changed"
                                           Margin="0,0,0,12" />
 
-                                <TextBlock Text="Rotation entre les écrans"
+                                <TextBlock Text="{DynamicResource S_Cursor_CycleTitle}"
                                            FontWeight="SemiBold"
                                            Foreground="{StaticResource VioletLightBrush}"
                                            Margin="0,0,0,6" />
                                 <UniformGrid Columns="2" Rows="1" Margin="0,0,0,10">
-                                    <Button Content="🔁 Écran suivant (1→2→3)"
+                                    <Button Content="{DynamicResource S_Cursor_NextBtn}"
                                             Style="{StaticResource VioletButton}"
                                             Click="TestCursorNext_Click"
                                             Margin="0,0,6,0" />
-                                    <Button Content="⏮ Écran précédent"
+                                    <Button Content="{DynamicResource S_Cursor_PrevBtn}"
                                             Click="TestCursorPrev_Click" />
                                 </UniformGrid>
 
-                                <TextBlock Text="Aller directement à un écran"
+                                <TextBlock Text="{DynamicResource S_Cursor_DirectTitle}"
                                            FontWeight="SemiBold"
                                            Foreground="{StaticResource VioletLightBrush}"
                                            Margin="0,0,0,6" />
                                 <WrapPanel x:Name="CursorDirectButtonsPanel" Margin="0,0,0,12" />
 
-                                <TextBlock Text="Ordre du Cycle Curseur"
+                                <TextBlock Text="{DynamicResource S_Cursor_OrderTitle}"
                                            FontWeight="SemiBold"
                                            Foreground="{StaticResource VioletLightBrush}"
                                            Margin="0,0,0,6" />
@@ -455,7 +459,7 @@
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
                                 </ListBox>
-                                <TextBlock Text="Ordre par défaut : Écran 1 → Écran 2 → Écran 3 → Écran 1. Utilise ↑/↓ pour personnaliser."
+                                <TextBlock Text="{DynamicResource S_Cursor_OrderHint}"
                                            FontSize="11.5"
                                            Foreground="{StaticResource TextMutedBrush}"
                                            TextWrapping="Wrap" />
@@ -472,11 +476,11 @@
                             </Grid.RowDefinitions>
                             <DockPanel Grid.Row="0" Margin="0,0,0,8">
                                 <StackPanel>
-                                    <TextBlock Text="Raccourcis clavier globaux (Hotkeys)"
+                                    <TextBlock Text="{DynamicResource S_Hotkeys_Title}"
                                                FontSize="15"
                                                FontWeight="Bold" />
                                     <TextBlock x:Name="HotkeyCaptureBanner"
-                                               Text="Clique sur « Capturer » puis appuie sur une combinaison (ex. Ctrl+Alt+1). Échap pour annuler."
+                                               Text="{DynamicResource S_Hotkeys_Banner}"
                                                FontSize="12"
                                                Foreground="{StaticResource TextMutedBrush}" />
                                 </StackPanel>
@@ -522,12 +526,12 @@
                                                 </Border>
 
                                                 <StackPanel Grid.Column="2" Orientation="Horizontal">
-                                                    <Button Content="Capturer"
+                                                    <Button Content="{DynamicResource S_Hotkeys_CaptureBtn}"
                                                             Padding="10,4"
                                                             Margin="0,0,6,0"
                                                             Tag="{Binding ActionId}"
                                                             Click="CaptureHotkey_Click" />
-                                                    <Button Content="Effacer"
+                                                    <Button Content="{DynamicResource S_Hotkeys_ClearBtn}"
                                                             Padding="8,4"
                                                             Tag="{Binding ActionId}"
                                                             Click="ClearHotkey_Click" />
@@ -543,7 +547,7 @@
             </TabItem>
 
             <!-- ONGLET 3 : STREAM DECK & API -->
-            <TabItem Header="Stream Deck &amp; API">
+            <TabItem Header="{DynamicResource S_Tab_StreamDeck}">
                 <Grid Margin="6">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -553,9 +557,9 @@
                     <Border Grid.Row="0" Style="{StaticResource CardBorder}" Margin="0,0,0,10">
                         <DockPanel LastChildFill="False">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="Port HTTP local (127.0.0.1) :" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="{DynamicResource S_Api_PortLabel}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                 <TextBox x:Name="ApiPortBox" Width="85" Margin="0,0,8,0" />
-                                <Button Content="Appliquer &amp; Redémarrer API"
+                                <Button Content="{DynamicResource S_Api_ApplyBtn}"
                                         Style="{StaticResource VioletButton}"
                                         Click="RestartApi_Click"
                                         Margin="0,0,16,0" />
@@ -573,7 +577,7 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
                             <TextBlock Grid.Row="0"
-                                       Text="Actions prêtes à copier dans Stream Deck (utilise wallctl.exe sans flash de console, ou une requête HTTP locale)"
+                                       Text="{DynamicResource S_Api_Intro}"
                                        Foreground="{StaticResource TextMutedBrush}"
                                        Margin="0,0,0,8" />
 
@@ -608,17 +612,17 @@
                                                            Margin="8,0" />
 
                                                 <StackPanel Grid.Column="2" Orientation="Horizontal">
-                                                    <Button Content="Copier wallctl"
+                                                    <Button Content="{DynamicResource S_Api_CopyWallctl}"
                                                             Padding="9,4"
                                                             Margin="0,0,6,0"
                                                             Tag="{Binding WallctlCommand}"
                                                             Click="CopyText_Click" />
-                                                    <Button Content="Copier URL"
+                                                    <Button Content="{DynamicResource S_Api_CopyUrl}"
                                                             Padding="9,4"
                                                             Margin="0,0,6,0"
                                                             Tag="{Binding HttpUrl}"
                                                             Click="CopyText_Click" />
-                                                    <Button Content="Tester"
+                                                    <Button Content="{DynamicResource S_Api_TestBtn}"
                                                             Style="{StaticResource EmeraldButton}"
                                                             Padding="9,4"
                                                             Tag="{Binding}"
@@ -635,49 +639,75 @@
             </TabItem>
 
             <!-- ONGLET 4 : PARAMÈTRES -->
-            <TabItem Header="Paramètres">
+            <TabItem Header="{DynamicResource S_Tab_Settings}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="6">
                         <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                             <StackPanel>
-                                <TextBlock Text="Comportement Windows &amp; Minuterie"
+                                <TextBlock Text="{DynamicResource S_Settings_LangTitle}"
                                            FontSize="15"
                                            FontWeight="Bold"
-                                           Foreground="{StaticResource EmeraldBrush}"
-                                           Margin="0,0,0,10" />
-
-                                <CheckBox x:Name="StartWithWindowsCheck"
-                                          Content="Lancer automatiquement au démarrage de Windows (silencieux dans la zone de notification --minimized)"
-                                          Checked="GeneralSettings_Changed"
-                                          Unchecked="GeneralSettings_Changed"
-                                          Margin="0,0,0,10" />
-
-                                <CheckBox x:Name="KeepPickerOpenSettingCheck"
-                                          Content="Garder le Sélecteur Visuel ouvert après un clic sur une miniature"
-                                          Checked="GeneralSettings_Changed"
-                                          Unchecked="GeneralSettings_Changed"
-                                          Margin="0,0,0,10" />
-
-                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                    <CheckBox x:Name="GlobalAutoRotateCheck"
-                                              Content="Minuterie globale (tous les écrans) toutes les"
-                                              Checked="GeneralSettings_Changed"
-                                              Unchecked="GeneralSettings_Changed" />
-                                    <TextBox x:Name="GlobalAutoMinutesBox" Width="56" Margin="8,0" />
-                                    <TextBlock Text="minutes" VerticalAlignment="Center" Margin="0,0,10,0" />
-                                    <Button Content="Appliquer minuterie" Click="SaveGlobalMinutes_Click" />
+                                           Foreground="{StaticResource VioletLightBrush}"
+                                           Margin="0,0,0,8" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{DynamicResource S_Settings_LangLabel}"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,10,0" />
+                                    <ComboBox x:Name="LanguageCombo"
+                                              Width="210"
+                                              SelectionChanged="LanguageCombo_SelectionChanged"
+                                              Margin="0,0,12,0">
+                                        <ComboBoxItem Content="English (Default)" Tag="en" />
+                                        <ComboBoxItem Content="Français" Tag="fr" />
+                                    </ComboBox>
+                                    <TextBlock Text="{DynamicResource S_Settings_LangHint}"
+                                               VerticalAlignment="Center"
+                                               FontSize="12"
+                                               Foreground="{StaticResource TextMutedBrush}" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
 
                         <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                             <StackPanel>
-                                <TextBlock Text="Mode SFW — Fonds de base par écran"
+                                <TextBlock Text="{DynamicResource S_Settings_WinTitle}"
+                                           FontSize="15"
+                                           FontWeight="Bold"
+                                           Foreground="{StaticResource EmeraldBrush}"
+                                           Margin="0,0,0,10" />
+
+                                <CheckBox x:Name="StartWithWindowsCheck"
+                                          Content="{DynamicResource S_Settings_StartWin}"
+                                          Checked="GeneralSettings_Changed"
+                                          Unchecked="GeneralSettings_Changed"
+                                          Margin="0,0,0,10" />
+
+                                <CheckBox x:Name="KeepPickerOpenSettingCheck"
+                                          Content="{DynamicResource S_Settings_KeepPicker}"
+                                          Checked="GeneralSettings_Changed"
+                                          Unchecked="GeneralSettings_Changed"
+                                          Margin="0,0,0,10" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                    <CheckBox x:Name="GlobalAutoRotateCheck"
+                                              Content="{DynamicResource S_Settings_GlobalTimer}"
+                                              Checked="GeneralSettings_Changed"
+                                              Unchecked="GeneralSettings_Changed" />
+                                    <TextBox x:Name="GlobalAutoMinutesBox" Width="56" Margin="8,0" />
+                                    <TextBlock Text="{DynamicResource S_Settings_Minutes}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <Button Content="{DynamicResource S_Settings_ApplyTimer}" Click="SaveGlobalMinutes_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource S_Settings_SafeTitle}"
                                            FontSize="15"
                                            FontWeight="Bold"
                                            Foreground="{StaticResource EmeraldBrush}"
                                            Margin="0,0,0,4" />
-                                <TextBlock Text="Choisis une image de base pour chaque écran détecté. Un clic sur « 🛡️ Mode SFW » (ou raccourci / Stream Deck) applique ces fonds sur tous tes écrans."
+                                <TextBlock Text="{DynamicResource S_Settings_SafeDesc}"
                                            FontSize="12"
                                            Foreground="{StaticResource TextMutedBrush}"
                                            TextWrapping="Wrap"
@@ -714,16 +744,16 @@
                                                                 Padding="8,4"
                                                                 Margin="0,0,6,0"
                                                                 IsEnabled="{Binding HasSafePath}"
-                                                                ToolTip="Agrandir l'image de base actuelle"
+                                                                ToolTip="{DynamicResource S_Settings_SafePreviewTip}"
                                                                 Tag="{Binding ScreenIndex}"
                                                                 Click="PreviewSafeImage_Click" />
-                                                        <Button Content="🖼️ Choisir..."
+                                                        <Button Content="{DynamicResource S_Settings_SafeBrowse}"
                                                                 Style="{StaticResource EmeraldButton}"
                                                                 Padding="10,4"
                                                                 Margin="0,0,6,0"
                                                                 Tag="{Binding ScreenIndex}"
                                                                 Click="BrowseSafeImage_Click" />
-                                                        <Button Content="Effacer"
+                                                        <Button Content="{DynamicResource S_Settings_Clear}"
                                                                 Padding="8,4"
                                                                 Tag="{Binding ScreenIndex}"
                                                                 Click="ClearSafeImage_Click" />
@@ -735,17 +765,17 @@
                                 </ItemsControl>
 
                                 <CheckBox x:Name="SafeModePausesTimerCheck"
-                                          Content="Mettre la minuterie automatique en pause quand le Mode SFW est activé"
+                                          Content="{DynamicResource S_Settings_SafePauseTimer}"
                                           Checked="GeneralSettings_Changed"
                                           Unchecked="GeneralSettings_Changed"
                                           Margin="0,0,0,10" />
 
                                 <StackPanel Orientation="Horizontal">
-                                    <Button Content="📸 Capturer fonds actuels"
+                                    <Button Content="{DynamicResource S_Settings_CaptureSafe}"
                                             Style="{StaticResource VioletButton}"
                                             Click="CaptureSafeFromCurrent_Click"
                                             Margin="0,0,8,0" />
-                                    <Button Content="🛡️ Appliquer Mode SFW maintenant"
+                                    <Button Content="{DynamicResource S_Settings_ApplySafeNow}"
                                             Style="{StaticResource EmeraldButton}"
                                             Click="ApplySafeMode_Click" />
                                 </StackPanel>
@@ -754,7 +784,7 @@
 
                         <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                             <StackPanel>
-                                <TextBlock Text="Stockage portable &amp; Cache"
+                                <TextBlock Text="{DynamicResource S_Settings_StorageTitle}"
                                            FontSize="15"
                                            FontWeight="Bold"
                                            Foreground="{StaticResource VioletLightBrush}"
@@ -762,10 +792,10 @@
                                 <TextBlock x:Name="StorageModeText" Margin="0,0,0,4" />
                                 <TextBlock x:Name="CacheStatsText" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,10" />
                                 <StackPanel Orientation="Horizontal">
-                                    <Button Content="📂 Ouvrir le dossier des données"
+                                    <Button Content="{DynamicResource S_Settings_OpenData}"
                                             Click="OpenDataDir_Click"
                                             Margin="0,0,8,0" />
-                                    <Button Content="🧹 Vider le cache (miniatures &amp; rendus)"
+                                    <Button Content="{DynamicResource S_Settings_ClearCache}"
                                             Style="{StaticResource DangerButton}"
                                             Click="ClearCache_Click" />
                                 </StackPanel>
@@ -775,17 +805,17 @@
                         <Border Style="{StaticResource CardBorder}">
                             <DockPanel LastChildFill="False">
                                 <StackPanel>
-                                    <TextBlock Text="À propos de Wallpaper Dream" FontSize="15" FontWeight="Bold" />
-                                    <TextBlock Text="Gestionnaire multi-écrans natif Windows (.NET 9 WPF) — Made by Arrssenne"
+                                    <TextBlock Text="{DynamicResource S_Settings_AboutTitle}" FontSize="15" FontWeight="Bold" />
+                                    <TextBlock Text="{DynamicResource S_Settings_AboutDesc}"
                                                Foreground="{StaticResource TextMutedBrush}"
                                                Margin="0,3,0,0" />
-                                    <TextBlock Text="Cliquer sur (X) masque l'application dans le System Tray. Utilise « Quitter » pour fermer complètement."
+                                    <TextBlock Text="{DynamicResource S_Settings_AboutHint}"
                                                FontSize="12"
                                                Foreground="{StaticResource TextMutedBrush}"
                                                Margin="0,3,0,0" />
                                 </StackPanel>
                                 <Button DockPanel.Dock="Right"
-                                        Content="Quitter complètement"
+                                        Content="{DynamicResource S_Settings_QuitAll}"
                                         Style="{StaticResource DangerButton}"
                                         Click="FullQuit_Click" />
                             </DockPanel>
@@ -798,7 +828,7 @@
         <!-- Barre d'état -->
         <DockPanel Grid.Row="3" Margin="0,10,0,0">
             <TextBlock x:Name="FooterStatusText"
-                       Text="Prêt — Cliquer sur (X) laisse Wallpaper Dream actif dans la zone de notification."
+                       Text="{DynamicResource S_Footer_Ready}"
                        Foreground="{StaticResource TextMutedBrush}" />
         </DockPanel>
     </Grid>

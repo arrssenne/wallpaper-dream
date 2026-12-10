@@ -26,6 +26,7 @@ public sealed class TrayIconManager : IDisposable
     private readonly Action _onShowMain;
     private readonly Action _onOpenPicker;
     private readonly Action? _onOpenAbout;
+    private readonly Action? _onOpenFeedback;
     private readonly Action _onExit;
     private readonly NotifyIcon _notifyIcon;
     private readonly ContextMenuStrip _menu;
@@ -36,7 +37,8 @@ public sealed class TrayIconManager : IDisposable
         Action onShowMain,
         Action onOpenPicker,
         Action onExit,
-        Action? onOpenAbout = null)
+        Action? onOpenAbout = null,
+        Action? onOpenFeedback = null)
     {
         _wallpaperService = wallpaperService;
         _cursorWarpService = cursorWarpService;
@@ -44,6 +46,7 @@ public sealed class TrayIconManager : IDisposable
         _onOpenPicker = onOpenPicker;
         _onExit = onExit;
         _onOpenAbout = onOpenAbout;
+        _onOpenFeedback = onOpenFeedback;
 
         _menu = new ContextMenuStrip
         {
@@ -73,24 +76,24 @@ public sealed class TrayIconManager : IDisposable
         _menu.Items.Add(header);
         _menu.Items.Add(new ToolStripSeparator());
 
-        _menu.Items.Add(CreateItem("Ouvrir la fenêtre principale", _onShowMain));
-        _menu.Items.Add(CreateItem("Sélecteur visuel rapide", _onOpenPicker));
+        _menu.Items.Add(CreateItem(Loc.T("Open Main Window", "Ouvrir la fenêtre principale"), _onShowMain));
+        _menu.Items.Add(CreateItem(Loc.T("Quick Visual Picker", "Sélecteur visuel rapide"), _onOpenPicker));
         _menu.Items.Add(new ToolStripSeparator());
 
-        _menu.Items.Add(CreateItem("Aléatoire Global (tous les écrans)", () => _ = _wallpaperService.RandomAllAsync()));
+        _menu.Items.Add(CreateItem(Loc.T("Global Random (all screens)", "Aléatoire Global (tous les écrans)"), () => _ = _wallpaperService.RandomAllAsync()));
         string sfwLabel = _wallpaperService.IsSafeModeActive
-            ? "Quitter le Mode SFW (restaurer)"
-            : "Mode SFW (fonds de base)";
+            ? Loc.T("Exit SFW Mode (restore)", "Quitter le Mode SFW (restaurer)")
+            : Loc.T("SFW Mode (base wallpapers)", "Mode SFW (fonds de base)");
         _menu.Items.Add(CreateItem(sfwLabel, () => _ = _wallpaperService.ToggleSafeModeAsync()));
 
         foreach (var mon in _wallpaperService.Monitors)
         {
             int idx = mon.Index;
-            var sub = new ToolStripMenuItem($"Écran {idx} ({mon.Width}×{mon.Height})")
+            var sub = new ToolStripMenuItem(Loc.T($"Screen {idx} ({mon.Width}×{mon.Height})", $"Écran {idx} ({mon.Width}×{mon.Height})"))
             {
                 ForeColor = Color.FromArgb(244, 241, 250)
             };
-            sub.DropDownItems.Add(CreateItem("Aléatoire (dossier actif)", () => _ = _wallpaperService.RandomScreenAsync(idx, "ACTIVE")));
+            sub.DropDownItems.Add(CreateItem(Loc.T("Random (active folder)", "Aléatoire (dossier actif)"), () => _ = _wallpaperService.RandomScreenAsync(idx, "ACTIVE")));
             var profile = _wallpaperService.GetProfile(mon);
             if (profile is not null)
             {
@@ -99,27 +102,33 @@ public sealed class TrayIconManager : IDisposable
                     var folder = profile.Folders[f];
                     string letter = f < 26 ? ((char)('A' + f)).ToString() : (f + 1).ToString();
                     string fId = folder.Id;
-                    sub.DropDownItems.Add(CreateItem($"Dossier {letter} — {folder.Name}", () => _ = _wallpaperService.RandomScreenAsync(idx, fId)));
+                    sub.DropDownItems.Add(CreateItem(Loc.T($"Folder {letter} — {folder.Name}", $"Dossier {letter} — {folder.Name}"), () => _ = _wallpaperService.RandomScreenAsync(idx, fId)));
                 }
             }
-            sub.DropDownItems.Add(CreateItem("Fond précédent", () => _ = _wallpaperService.PreviousWallpaperAsync(idx)));
-            sub.DropDownItems.Add(CreateItem("Fond SFW (cet écran)", () => _ = _wallpaperService.ApplySafeModeScreenAsync(idx)));
-            sub.DropDownItems.Add(CreateItem("Téléporter le curseur ici", () => _cursorWarpService.WarpToScreen(idx)));
+            sub.DropDownItems.Add(CreateItem(Loc.T("Previous wallpaper", "Fond précédent"), () => _ = _wallpaperService.PreviousWallpaperAsync(idx)));
+            sub.DropDownItems.Add(CreateItem(Loc.T("SFW wallpaper (this screen)", "Fond SFW (cet écran)"), () => _ = _wallpaperService.ApplySafeModeScreenAsync(idx)));
+            sub.DropDownItems.Add(CreateItem(Loc.T("Teleport cursor here", "Téléporter le curseur ici"), () => _cursorWarpService.WarpToScreen(idx)));
             _menu.Items.Add(sub);
         }
 
-        _menu.Items.Add(CreateItem("Curseur : Écran suivant (1→2→3)", () => _cursorWarpService.WarpNext()));
-        _menu.Items.Add(CreateItem("Curseur : Écran précédent", () => _cursorWarpService.WarpPrevious()));
+        _menu.Items.Add(CreateItem(Loc.T("Cursor: Next screen (1→2→3)", "Curseur : Écran suivant (1→2→3)"), () => _cursorWarpService.WarpNext()));
+        _menu.Items.Add(CreateItem(Loc.T("Cursor: Previous screen", "Curseur : Écran précédent"), () => _cursorWarpService.WarpPrevious()));
 
-        string pauseText = _wallpaperService.IsTimerPaused ? "Reprendre la minuterie" : "Mettre la minuterie en pause";
+        string pauseText = _wallpaperService.IsTimerPaused
+            ? Loc.T("Resume Timer", "Reprendre la minuterie")
+            : Loc.T("Pause Timer", "Mettre la minuterie en pause");
         _menu.Items.Add(CreateItem(pauseText, () => _wallpaperService.ToggleTimerPause()));
 
         _menu.Items.Add(new ToolStripSeparator());
+        if (_onOpenFeedback is not null)
+        {
+            _menu.Items.Add(CreateItem(Loc.T("Feedback & Suggestions...", "Avis & Suggestions..."), _onOpenFeedback));
+        }
         if (_onOpenAbout is not null)
         {
-            _menu.Items.Add(CreateItem("À propos de Wallpaper Dream (?)", _onOpenAbout));
+            _menu.Items.Add(CreateItem(Loc.T("About Wallpaper Dream (?)", "À propos de Wallpaper Dream (?)"), _onOpenAbout));
         }
-        _menu.Items.Add(CreateItem("Quitter Wallpaper Dream", _onExit));
+        _menu.Items.Add(CreateItem(Loc.T("Quit Wallpaper Dream", "Quitter Wallpaper Dream"), _onExit));
     }
 
     private static ToolStripMenuItem CreateItem(string text, Action onClick)

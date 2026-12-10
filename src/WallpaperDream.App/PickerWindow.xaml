@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:WallpaperDream.App.Controls"
-        Title="Wallpaper Dream — Sélecteur visuel rapide"
+        Title="{DynamicResource S_Picker_Title}"
         Width="1120"
         Height="780"
         MinWidth="760"
@@ -40,11 +40,11 @@
                            Foreground="{StaticResource EmeraldBrush}"
                            VerticalAlignment="Center" />
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button Content="📂 Parcourir un autre dossier..."
+                    <Button Content="{DynamicResource S_Picker_BrowseOther}"
                             Style="{StaticResource VioletButton}"
                             Click="BrowseCustomFolder_Click"
                             Margin="0,0,8,0" />
-                    <Button Content="Annuler"
+                    <Button Content="{DynamicResource S_Cancel}"
                             Click="CancelSafeSelect_Click" />
                 </StackPanel>
             </DockPanel>
@@ -66,11 +66,11 @@
                            FontSize="12"
                            Foreground="{StaticResource TextMutedBrush}"
                            Margin="0,2,0,8" />
-                <Button Content="🎲 Aléatoire (cet écran)"
+                <Button Content="{DynamicResource S_Picker_RandHere}"
                         Style="{StaticResource VioletButton}"
                         Click="RandomHere_Click"
                         Margin="0,0,0,6" />
-                <Button Content="⏮ Fond précédent"
+                <Button Content="{DynamicResource S_Picker_PrevHere}"
                         Click="PrevHere_Click" />
             </StackPanel>
         </Grid>
@@ -86,23 +86,23 @@
         <!-- Barre d'outils recherche / tri / taille -->
         <Border Grid.Row="3" Style="{StaticResource CardBorder}" Padding="10,8" Margin="0,0,0,10">
             <DockPanel LastChildFill="False">
-                <TextBlock Text="Recherche :" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextMutedBrush}" />
+                <TextBlock Text="{DynamicResource S_Picker_Search}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextMutedBrush}" />
                 <TextBox x:Name="SearchBox"
                          Width="210"
                          TextChanged="SearchBox_TextChanged"
                          Margin="0,0,14,0" />
 
-                <TextBlock Text="Tri :" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextMutedBrush}" />
+                <TextBlock Text="{DynamicResource S_Picker_Sort}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextMutedBrush}" />
                 <ComboBox x:Name="SortCombo"
                           Width="165"
                           SelectionChanged="SortCombo_SelectionChanged"
                           Margin="0,0,14,0">
-                    <ComboBoxItem Content="Plus récentes d'abord" Tag="DateDesc" />
-                    <ComboBoxItem Content="Nom (A → Z)" Tag="NameAsc" />
-                    <ComboBoxItem Content="Aléatoire" Tag="Random" />
+                    <ComboBoxItem Content="{DynamicResource S_Picker_SortDate}" Tag="DateDesc" />
+                    <ComboBoxItem Content="{DynamicResource S_Picker_SortName}" Tag="NameAsc" />
+                    <ComboBoxItem Content="{DynamicResource S_Picker_SortRandom}" Tag="Random" />
                 </ComboBox>
 
-                <TextBlock Text="Taille :" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextMutedBrush}" />
+                <TextBlock Text="{DynamicResource S_Picker_Size}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextMutedBrush}" />
                 <Slider x:Name="ThumbSizeSlider"
                         Width="120"
                         Minimum="160"
@@ -114,7 +114,7 @@
                         Margin="0,0,14,0" />
 
                 <CheckBox x:Name="KeepOpenCheck"
-                          Content="Garder ouvert après clic"
+                          Content="{DynamicResource S_Picker_KeepOpen}"
                           Checked="KeepOpenCheck_Changed"
                           Unchecked="KeepOpenCheck_Changed" />
 
@@ -192,7 +192,7 @@
                                                         Margin="5"
                                                         Background="#CC110E1A"
                                                         BorderBrush="{StaticResource VioletBrush}"
-                                                        ToolTip="Agrandir / zoomer l'image (ou clic molette)"
+                                                        ToolTip="{DynamicResource S_Picker_ZoomTip}"
                                                         Tag="{Binding}"
                                                         Click="PreviewTile_Click" />
                                             </Grid>
@@ -215,7 +215,7 @@
         <!-- Pied de page -->
         <DockPanel Grid.Row="5" Margin="0,8,0,0">
             <TextBlock x:Name="PickerStatusText"
-                       Text="Clic gauche : appliquer immédiatement • Clic droit : options • Échap : fermer"
+                       Text="{DynamicResource S_Picker_StatusDefault}"
                        Foreground="{StaticResource TextMutedBrush}"
                        VerticalAlignment="Center" />
             <TextBlock Text="✦ Made by Arrssenne"

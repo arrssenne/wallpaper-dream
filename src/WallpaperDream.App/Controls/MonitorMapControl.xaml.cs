@@ -124,7 +124,9 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
                 Child = new TextBlock
                 {
-                    Text = mon.IsPrimary ? $"Écran {mon.Index} ★" : $"Écran {mon.Index}",
+                    Text = mon.IsPrimary
+                        ? Loc.T($"Screen {mon.Index} ★", $"Écran {mon.Index} ★")
+                        : Loc.T($"Screen {mon.Index}", $"Écran {mon.Index}"),
                     FontSize = 11,
                     FontWeight = FontWeights.Bold,
                     Foreground = Brushes.White
@@ -175,7 +177,7 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
                     Margin = new Thickness(4),
                     Background = new SolidColorBrush(Color.FromArgb(200, 17, 14, 26)),
                     BorderBrush = normalBorderBrush,
-                    ToolTip = "Agrandir le fond actuel de cet écran"
+                    ToolTip = Loc.T("Enlarge current wallpaper on this screen", "Agrandir le fond actuel de cet écran")
                 };
                 zoomBtn.Click += (_, ev) =>
                 {
@@ -196,7 +198,7 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
                 CornerRadius = new CornerRadius(6),
                 ClipToBounds = true,
                 Cursor = Cursors.Hand,
-                ToolTip = $"{mon.DisplayName} ({mon.GdiName}) — {mon.Width}×{mon.Height}\n{mon.CurrentWallpaperPath ?? "Aucun fond détecté"}",
+                ToolTip = $"{mon.DisplayName} ({mon.GdiName}) — {mon.Width}×{mon.Height}\n{mon.CurrentWallpaperPath ?? Loc.T("No wallpaper detected", "Aucun fond détecté")}",
                 Child = grid
             };
 

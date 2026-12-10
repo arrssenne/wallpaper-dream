@@ -1,7 +1,7 @@
 <Window x:Class="WallpaperDream.App.ImagePreviewWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Wallpaper Dream — Aperçu grand format"
+        Title="{DynamicResource S_Preview_Title}"
         Width="1280"
         Height="860"
         MinWidth="760"
@@ -41,18 +41,18 @@
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="PrevNavBtn"
-                            Content="◀ Précédente"
+                            Content="{DynamicResource S_Preview_Prev}"
                             Margin="0,0,6,0"
                             Click="PrevNav_Click" />
                     <Button x:Name="NextNavBtn"
-                            Content="Suivante ▶"
+                            Content="{DynamicResource S_Preview_Next}"
                             Margin="0,0,14,0"
                             Click="NextNav_Click" />
 
-                    <Button Content="−" Width="34" Margin="0,0,4,0" Click="ZoomOut_Click" ToolTip="Dézoomer" />
-                    <Button Content="Ajuster" Margin="0,0,4,0" Click="ZoomFit_Click" ToolTip="Ajuster à la fenêtre" />
-                    <Button Content="100%" Margin="0,0,4,0" Click="Zoom100_Click" ToolTip="Taille réelle (1:1)" />
-                    <Button Content="+" Width="34" Margin="0,0,10,0" Click="ZoomIn_Click" ToolTip="Zoomer" />
+                    <Button Content="−" Width="34" Margin="0,0,4,0" Click="ZoomOut_Click" ToolTip="{DynamicResource S_Preview_ZoomOutTip}" />
+                    <Button Content="{DynamicResource S_Preview_Fit}" Margin="0,0,4,0" Click="ZoomFit_Click" ToolTip="{DynamicResource S_Preview_FitTip}" />
+                    <Button Content="100%" Margin="0,0,4,0" Click="Zoom100_Click" ToolTip="{DynamicResource S_Preview_100Tip}" />
+                    <Button Content="+" Width="34" Margin="0,0,10,0" Click="ZoomIn_Click" ToolTip="{DynamicResource S_Preview_ZoomInTip}" />
 
                     <Border Background="{StaticResource BgInputBrush}"
                             BorderBrush="{StaticResource BorderBrushMain}"
@@ -61,7 +61,7 @@
                             Padding="10,4"
                             VerticalAlignment="Center">
                         <TextBlock x:Name="ZoomPercentText"
-                                   Text="Ajusté"
+                                   Text="{DynamicResource S_Preview_Fit}"
                                    FontFamily="Consolas"
                                    Foreground="{StaticResource VioletLightBrush}" />
                     </Border>
@@ -94,7 +94,7 @@
                 </ScrollViewer>
 
                 <TextBlock x:Name="LoadingText"
-                           Text="Chargement en pleine résolution..."
+                           Text="{DynamicResource S_Preview_Loading}"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
                            FontSize="14"
@@ -105,7 +105,7 @@
 
         <!-- Barre du bas : astuce + bouton d'action contextuel -->
         <DockPanel Grid.Row="2" Margin="0,10,0,0" LastChildFill="False">
-            <TextBlock Text="Molette : zoomer • Cliquer-glisser : déplacer • Flèches ←/→ : changer d'image • Échap : fermer"
+            <TextBlock Text="{DynamicResource S_Preview_Hint}"
                        Foreground="{StaticResource TextMutedBrush}"
                        VerticalAlignment="Center" />
 
@@ -115,7 +115,7 @@
                         Visibility="Collapsed"
                         Margin="0,0,8,0"
                         Click="PrimaryAction_Click" />
-                <Button Content="Fermer" Click="CloseBtn_Click" />
+                <Button Content="{DynamicResource S_Close}" Click="CloseBtn_Click" />
             </StackPanel>
         </DockPanel>
     </Grid>

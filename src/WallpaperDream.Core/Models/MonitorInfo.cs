@@ -1,5 +1,7 @@
 namespace WallpaperDream.Core.Models;
 
+using WallpaperDream.Core.Services;
+
 public sealed class MonitorInfo
 {
     public int Index { get; set; }
@@ -30,8 +32,8 @@ public sealed class MonitorInfo
     public string ResolutionText => $"{Width}×{Height}";
     public string OrientationLabel => Orientation switch
     {
-        OrientationKind.Portrait => "Portrait",
-        OrientationKind.Landscape => "Paysage",
-        _ => "Carré"
+        OrientationKind.Portrait => Loc.T("Portrait", "Portrait"),
+        OrientationKind.Landscape => Loc.T("Landscape", "Paysage"),
+        _ => Loc.T("Square", "Carré")
     };
 }

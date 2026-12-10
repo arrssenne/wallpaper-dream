@@ -12,7 +12,7 @@
     <AssemblyName>WallpaperDream</AssemblyName>
     <ApplicationIcon>Assets\app_icon.ico</ApplicationIcon>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Authors>Arrssenne</Authors>
     <Product>Wallpaper Dream</Product>
   </PropertyGroup>

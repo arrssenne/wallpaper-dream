@@ -1,7 +1,7 @@
 <Window x:Class="WallpaperDream.App.AboutWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="À propos — Wallpaper Dream"
+        Title="{DynamicResource S_About_WinTitle}"
         Width="640"
         Height="680"
         MinWidth="520"
@@ -39,7 +39,7 @@
                             Margin="10,0,0,0"
                             VerticalAlignment="Center">
                         <TextBlock x:Name="VersionBadgeText"
-                                   Text="v1.0.0"
+                                   Text="v1.1.0"
                                    FontSize="11.5"
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource EmeraldBrush}" />
@@ -51,13 +51,13 @@
                             Padding="9,2"
                             Margin="8,0,0,0"
                             VerticalAlignment="Center">
-                        <TextBlock Text="✦ Made by Arrssenne"
+                        <TextBlock Text="{DynamicResource S_MadeBy}"
                                    FontSize="11.5"
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource VioletLightBrush}" />
                     </Border>
                 </StackPanel>
-                <TextBlock Text="Gestionnaire natif Windows de fonds d'écran multi-écrans &amp; utilitaire curseur"
+                <TextBlock Text="{DynamicResource S_About_Subtitle}"
                            FontSize="12.5"
                            Foreground="{StaticResource TextMutedBrush}"
                            Margin="0,4,0,0" />
@@ -70,7 +70,7 @@
                 <!-- 1. Présentation du programme -->
                 <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="À quoi sert Wallpaper Dream ?"
+                        <TextBlock Text="{DynamicResource S_About_WhatTitle}"
                                    FontSize="14.5"
                                    FontWeight="Bold"
                                    Foreground="{StaticResource EmeraldBrush}"
@@ -78,41 +78,22 @@
                         <TextBlock TextWrapping="Wrap"
                                    Foreground="{StaticResource TextPrimaryBrush}"
                                    LineHeight="20"
-                                   Text="Conçu pour rester léger en arrière-plan dans la zone de notification Windows, Wallpaper Dream pilote indépendamment 1 à N écrans (paysage ou portrait) tout en offrant des raccourcis instantanés pour le quotidien :" />
-                        <TextBlock TextWrapping="Wrap"
-                                   Foreground="{StaticResource TextMutedBrush}"
-                                   Margin="0,8,0,0"
-                                   LineHeight="20">
-                            <Run Text="• " Foreground="{StaticResource EmeraldBrush}" FontWeight="Bold" />
-                            <Run Text="Détection automatique des moniteurs par identifiant matériel PnP et position exacte (API COM Windows " />
-                            <Run Text="IDesktopWallpaper" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
-                            <Run Text=")." /><LineBreak />
-                            <Run Text="• " Foreground="{StaticResource EmeraldBrush}" FontWeight="Bold" />
-                            <Run Text="Dossiers illimités par écran avec surveillance en direct (" />
-                            <Run Text="FileSystemWatcher" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
-                            <Run Text=") et historique anti-répétition (bouton Précédent)." /><LineBreak />
-                            <Run Text="• " Foreground="{StaticResource EmeraldBrush}" FontWeight="Bold" />
-                            <Run Text="Sélecteur visuel rapide virtualisé avec loupe grand format zoomable (" />
-                            <Run Text="🔍" FontWeight="Bold" />
-                            <Run Text="), filtrage instantané et prise en charge WebP / EXIF." /><LineBreak />
-                            <Run Text="• " Foreground="{StaticResource EmeraldBrush}" FontWeight="Bold" />
-                            <Run Text="Mode Ajuster / Centrer par écran avec " />
-                            <Run Text="fond flouté ambiant" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
-                            <Run Text=" (retrait en mémoire des bandes noires intégrées, sans jamais toucher aux originaux) et couleur libre des bandes." /><LineBreak />
-                            <Run Text="• " Foreground="{StaticResource EmeraldBrush}" FontWeight="Bold" />
-                            <Run Text="Mode SFW aller / retour (raccourci global, bouton dédié, par écran) mémorisant les fonds précédents et l'état de la minuterie." /><LineBreak />
-                            <Run Text="• " Foreground="{StaticResource EmeraldBrush}" FontWeight="Bold" />
-                            <Run Text="Téléportation rapide du curseur entre écrans (cycle 1→2→3 ou direct + effet visuel), API HTTP locale et outil silencieux " />
-                            <Run Text="wallctl.exe" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
-                            <Run Text=" pour Stream Deck." />
-                        </TextBlock>
+                                   Text="{DynamicResource S_About_WhatIntro}" />
+                        <StackPanel Margin="0,8,0,0">
+                            <TextBlock Text="{DynamicResource S_About_Bullet1}" TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,3" />
+                            <TextBlock Text="{DynamicResource S_About_Bullet2}" TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,3" />
+                            <TextBlock Text="{DynamicResource S_About_Bullet3}" TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,3" />
+                            <TextBlock Text="{DynamicResource S_About_Bullet4}" TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,3" />
+                            <TextBlock Text="{DynamicResource S_About_Bullet5}" TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,3" />
+                            <TextBlock Text="{DynamicResource S_About_Bullet6}" TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 
                 <!-- 2. Comment il a été conçu -->
                 <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="Comment il a été conçu"
+                        <TextBlock Text="{DynamicResource S_About_ArchTitle}"
                                    FontSize="14.5"
                                    FontWeight="Bold"
                                    Foreground="{StaticResource VioletLightBrush}"
@@ -131,23 +112,23 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Auteur" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource S_About_AuthorLabel}" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
                             <TextBlock Grid.Row="0" Grid.Column="1" Text="Arrssenne (Jean-François Fortier)" Margin="0,0,0,6" />
 
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Version" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
-                            <TextBlock x:Name="VersionDetailText" Grid.Row="1" Grid.Column="1" Text="1.0.0" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource S_About_VersionLabel}" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
+                            <TextBlock x:Name="VersionDetailText" Grid.Row="1" Grid.Column="1" Text="1.1.0" Margin="0,0,0,6" />
 
-                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Environnement" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource S_About_RuntimeLabel}" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
                             <TextBlock x:Name="RuntimeDetailText" Grid.Row="2" Grid.Column="1" Text=".NET 9" TextWrapping="Wrap" Margin="0,0,0,6" />
 
-                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Interface &amp; Windows" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
-                            <TextBlock Grid.Row="3" Grid.Column="1" Text="C# / .NET 9 WPF natif (PerMonitorV2), COM IDesktopWallpaper, Win32 (SetCursorPos, RegisterHotKey, barre sombre DWM)" TextWrapping="Wrap" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource S_About_UiWinLabel}" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
+                            <TextBlock Grid.Row="3" Grid.Column="1" Text="{DynamicResource S_About_UiWinVal}" TextWrapping="Wrap" Margin="0,0,0,6" />
 
-                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Moteur d'images" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
-                            <TextBlock Grid.Row="4" Grid.Column="1" Text="SixLabors.ImageSharp (miniatures 640 px Lanczos3, WebP, EXIF AutoOrient, pré-rendu en cache sans modifier les originaux)" TextWrapping="Wrap" Margin="0,0,0,6" />
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="{DynamicResource S_About_ImgEngineLabel}" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
+                            <TextBlock Grid.Row="4" Grid.Column="1" Text="{DynamicResource S_About_ImgEngineVal}" TextWrapping="Wrap" Margin="0,0,0,6" />
 
-                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Confidentialité &amp; format" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,0" />
-                            <TextBlock Grid.Row="5" Grid.Column="1" Text="100 % local sans télémétrie, configuration portable config.json, édition autonome SingleFile (win-x64)" TextWrapping="Wrap" />
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="{DynamicResource S_About_PrivacyLabel}" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,0" />
+                            <TextBlock Grid.Row="5" Grid.Column="1" Text="{DynamicResource S_About_PrivacyVal}" TextWrapping="Wrap" />
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -155,33 +136,23 @@
                 <!-- 3. Astuces rapides -->
                 <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                     <StackPanel>
-                        <TextBlock Text="Astuces rapides"
+                        <TextBlock Text="{DynamicResource S_About_TipsTitle}"
                                    FontSize="14.5"
                                    FontWeight="Bold"
                                    Foreground="{StaticResource EmeraldBrush}"
                                    Margin="0,0,0,8" />
-                        <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" LineHeight="20">
-                            <Run Text="• Cliquer sur le bouton " />
-                            <Run Text="(X)" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
-                            <Run Text=" masque la fenêtre dans la zone de notification (System Tray) sans couper tes raccourcis ni ta minuterie. Pour quitter complètement, fais un clic droit sur l'icône près de l'horloge Windows → " />
-                            <Run Text="Quitter Wallpaper Dream" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
-                            <Run Text="." /><LineBreak />
-                            <Run Text="• Dans le sélecteur visuel ou la liste SFW, clique sur " />
-                            <Run Text="🔍" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" />
-                            <Run Text=" (ou utilise le " />
-                            <Run Text="clic molette" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
-                            <Run Text=" sur une miniature) pour ouvrir l'aperçu pleine résolution avec zoom." />
-                        </TextBlock>
+                        <TextBlock Text="{DynamicResource S_About_Tip1}" TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                        <TextBlock Text="{DynamicResource S_About_Tip2}" TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" />
                     </StackPanel>
                 </Border>
 
-                <!-- 4. Soutenir sur Ko-fi -->
+                <!-- 4. Soutenir sur Ko-fi + Feedback -->
                 <Border Style="{StaticResource CardBorder}"
                         Background="#1A132B"
                         BorderBrush="{StaticResource VioletBrush}"
                         Margin="0,0,0,4">
                     <StackPanel>
-                        <TextBlock Text="Soutenir le projet (Ko-fi)"
+                        <TextBlock Text="{DynamicResource S_About_KofiTitle}"
                                    FontSize="14.5"
                                    FontWeight="Bold"
                                    Foreground="{StaticResource VioletLightBrush}"
@@ -189,16 +160,18 @@
                         <TextBlock TextWrapping="Wrap"
                                    Foreground="{StaticResource TextPrimaryBrush}"
                                    LineHeight="20"
-                                   Text="Wallpaper Dream est gratuit, local et conçu avec soin. Si l'application te fait gagner du temps au quotidien et que tu veux encourager les futures mises à jour, tu peux offrir un café sur Ko-fi :" />
+                                   Text="{DynamicResource S_About_KofiDesc}" />
                         <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                            <Button Content="☕ Soutenir sur Ko-fi"
+                            <Button Content="{DynamicResource S_About_KofiBtn}"
                                     Style="{StaticResource EmeraldButton}"
                                     Click="OpenKofi_Click"
-                                    Margin="0,0,8,0"
-                                    ToolTip="Ouvre la page Ko-fi dans ton navigateur" />
-                            <Button Content="📋 Copier le lien"
+                                    Margin="0,0,8,0" />
+                            <Button Content="{DynamicResource S_About_CopyLink}"
                                     Click="CopyKofi_Click"
-                                    ToolTip="Copie le lien Ko-fi dans le presse-papiers" />
+                                    Margin="0,0,8,0" />
+                            <Button Content="{DynamicResource S_Top_Feedback}"
+                                    Style="{StaticResource VioletButton}"
+                                    Click="OpenFeedback_Click" />
                         </StackPanel>
                         <TextBlock Margin="0,10,0,0" FontSize="12">
                             <Hyperlink NavigateUri="https://ko-fi.com/aobasuzukaze635628471"
@@ -219,7 +192,7 @@
                        FontSize="12"
                        Foreground="{StaticResource EmeraldBrush}" />
             <Button DockPanel.Dock="Right"
-                    Content="Fermer"
+                    Content="{DynamicResource S_Close}"
                     IsCancel="True"
                     Width="104"
                     Click="Close_Click" />

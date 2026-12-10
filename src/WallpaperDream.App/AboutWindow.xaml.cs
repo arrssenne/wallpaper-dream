@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Navigation;
 using WallpaperDream.Core.Native;
+using WallpaperDream.Core.Services;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 
 namespace WallpaperDream.App;
@@ -56,24 +57,29 @@ public partial class AboutWindow : Window
         try
         {
             Process.Start(new ProcessStartInfo(KofiUrl) { UseShellExecute = true });
-            StatusText.Text = "Page Ko-fi ouverte dans ton navigateur.";
+            StatusText.Text = Loc.T("Ko-fi page opened in your browser.", "Page Ko-fi ouverte dans ton navigateur.");
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Impossible d'ouvrir le lien ({ex.Message}). Copie : {KofiUrl}";
+            StatusText.Text = Loc.T(
+                $"Unable to open link ({ex.Message}). Copy: {KofiUrl}",
+                $"Impossible d'ouvrir le lien ({ex.Message}). Copie : {KofiUrl}");
         }
     }
+
+    private void OpenFeedback_Click(object sender, RoutedEventArgs e)
+        => ((App)System.Windows.Application.Current).OpenFeedbackWindow(this);
 
     private void CopyKofi_Click(object sender, RoutedEventArgs e)
     {
         try
         {
             System.Windows.Clipboard.SetText(KofiUrl);
-            StatusText.Text = "Lien Ko-fi copié dans le presse-papiers !";
+            StatusText.Text = Loc.T("Ko-fi link copied to clipboard!", "Lien Ko-fi copié dans le presse-papiers !");
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Erreur lors de la copie : {ex.Message}";
+            StatusText.Text = Loc.T($"Copy error: {ex.Message}", $"Erreur lors de la copie : {ex.Message}");
         }
     }
 

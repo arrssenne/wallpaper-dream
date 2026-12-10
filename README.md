@@ -1,6 +1,6 @@
 # Wallpaper Dream
 
-> **Version :** `v1.0.0` • **Auteur :** [Arrssenne](https://github.com/arrssenne) • **Plateforme :** Windows 10/11 (x64)
+> **Version :** `v1.1.0` • **Auteur :** [Arrssenne](https://github.com/arrssenne) • **Plateforme :** Windows 10/11 (x64)
 
 Gestionnaire natif Windows léger (**C# / .NET 9 WPF**) fonctionnant en arrière-plan dans la zone de notification (**System Tray**) pour piloter vos fonds d'écran multi-écrans (`1..N` moniteurs, paysage et portrait), téléporter votre curseur entre écrans et automatiser vos actions depuis un **Stream Deck**.
 
@@ -16,6 +16,8 @@ Gestionnaire natif Windows léger (**C# / .NET 9 WPF**) fonctionnant en arrière
 - **Téléportation rapide du curseur :** saut d'écran en écran (`1→2→3` / précédent) ou téléportation directe sur un écran précis (centre ou dernière position mémorisée) avec effet visuel lumineux optionnel.
 - **Raccourcis clavier globaux & minuterie :** capture directe dans l'interface (y compris `F13`–`F24`, pavé numérique, `Ctrl+Shift+1`...), minuterie globale ou par écran avec bouton **Pause / Reprendre**.
 - **API HTTP locale & CLI Stream Deck (`wallctl.exe`) :** serveur HTTP local sur `127.0.0.1:8771` (repli automatique sur port libre + `runtime.json`) et utilitaire CLI silencieux (`WinExe`, sans flash de console).
+- **Bilingue Anglais / Français :** démarre en **anglais par défaut**, avec changement instantané **English / Français** dans **Settings / Paramètres** sans redémarrer.
+- **Fenêtre Feedback & Suggestions :** bouton **💬 Feedback** (barre du haut, fenêtre `?` et System Tray) pour envoyer une *GitHub Issue* pré-remplie (ce que l'utilisateur aime, n'aime pas, et les fonctionnalités souhaitées) ou copier l'avis.
 - **100 % local & portable :** aucune télémétrie, configuration sauvegardée dans `config.json` (à côté de l'exécutable ou dans `%LOCALAPPDATA%\WallpaperDream`), bouton `(X)` qui réduit dans le System Tray et démarrage Windows optionnel (`--minimized`).
 
 ---
@@ -24,7 +26,7 @@ Gestionnaire natif Windows léger (**C# / .NET 9 WPF**) fonctionnant en arrière
 
 ### Option 1 — Version autonome (recommandée, sans installation)
 
-1. Téléchargez `WallpaperDream_v1.0.0_win-x64.zip` depuis la section **[Releases](https://github.com/arrssenne/wallpaper-dream/releases)**.
+1. Téléchargez `WallpaperDream_v1.1.0_win-x64.zip` depuis la section **[Releases](https://github.com/arrssenne/wallpaper-dream/releases)**.
 2. Extrayez l'archive dans le dossier de votre choix.
 3. Lancez `WallpaperDream.exe` (aucune installation du runtime `.NET` requise).
 
@@ -39,7 +41,7 @@ cd wallpaper-dream
 
 - **Lancement rapide (dev) :** double-cliquez sur `Lancer_Wallpaper_Dream.bat` ou exécutez `Build_Dev.bat` (génère `app\WallpaperDream.exe` et `app\wallctl.exe`).
 - **Publication autonome (SingleFile win-x64) :** exécutez `Publier_Autonome.bat` (génère `dist\WallpaperDream.exe` et `dist\wallctl.exe`).
-- **Tests unitaires (`23 passed`) :**
+- **Tests unitaires (`25 passed`) :**
   ```powershell
   dotnet test WallpaperDream.sln -c Release
   ```
@@ -70,7 +72,7 @@ L'application expose des commandes prêtes à copier depuis l'onglet **Stream De
 - `WallpaperDream.sln` — Solution .NET 9
 - `Directory.Build.props` — Redirection des dossiers intermédiaires `bin`/`obj` vers `%TEMP%\WallpaperDream_build`
 - `src/WallpaperDream.Core/` — Moteur multi-écrans, traitement d'images (`SixLabors.ImageSharp`), surveillance dossiers, API HTTP et interop Win32/COM
-- `src/WallpaperDream.App/` — Interface WPF (`MainWindow`, `PickerWindow`, `ImagePreviewWindow`, `AboutWindow`, `MonitorMapControl`, `CursorPulseWindow`, `TrayIconManager`)
+- `src/WallpaperDream.App/` — Interface WPF (`MainWindow`, `PickerWindow`, `ImagePreviewWindow`, `AboutWindow`, `FeedbackWindow`, `MonitorMapControl`, `CursorPulseWindow`, `TrayIconManager`) et dictionnaires `Resources/Strings.{en,fr}.xaml`
 - `src/WallpaperDream.Cli/` — Client CLI silencieux (`wallctl.exe`)
 - `tests/WallpaperDream.Tests/` — Suite de tests unitaires xUnit
 - `Build_Dev.bat`, `Lancer_Wallpaper_Dream.bat`, `Publier_Autonome.bat` — Scripts de build et publication Windows

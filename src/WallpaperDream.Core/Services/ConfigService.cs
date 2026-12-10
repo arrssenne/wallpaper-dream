@@ -114,22 +114,22 @@ public sealed class ConfigService
         config.Hotkeys ??= [];
         var required = new List<(string ActionId, string Label)>
         {
-            ("picker.open", "Ouvrir le Sélecteur Visuel"),
-            ("wallpaper.random.all", "Aléatoire Global (tous les écrans)"),
-            ("wallpaper.safe", "Mode SFW : Appliquer les fonds de base (tous les écrans)"),
-            ("timer.toggle", "Pause / Reprendre la minuterie"),
-            ("cursor.next", "Curseur : Écran suivant (1→2→3)"),
-            ("cursor.prev", "Curseur : Écran précédent (3→2→1)")
+            ("picker.open", Loc.T("Open Quick Picker", "Ouvrir le Sélecteur Visuel")),
+            ("wallpaper.random.all", Loc.T("Global Random (all screens)", "Aléatoire Global (tous les écrans)")),
+            ("wallpaper.safe", Loc.T("SFW Mode: Toggle base wallpapers (all screens)", "Mode SFW : Bascule fonds de base (tous les écrans)")),
+            ("timer.toggle", Loc.T("Pause / Resume Timer", "Pause / Reprendre la minuterie")),
+            ("cursor.next", Loc.T("Cursor: Next screen (1→2→3)", "Curseur : Écran suivant (1→2→3)")),
+            ("cursor.prev", Loc.T("Cursor: Previous screen (3→2→1)", "Curseur : Écran précédent (3→2→1)"))
         };
 
         int count = Math.Max(1, monitorCount);
         for (int i = 1; i <= count; i++)
         {
-            required.Add(($"wallpaper.random.{i}", $"Écran {i} : Aléatoire (dossier actif)"));
-            required.Add(($"wallpaper.random.{i}.A", $"Écran {i} : Aléatoire Dossier A"));
-            required.Add(($"wallpaper.random.{i}.B", $"Écran {i} : Aléatoire Dossier B"));
-            required.Add(($"wallpaper.prev.{i}", $"Écran {i} : Fond précédent"));
-            required.Add(($"cursor.screen.{i}", $"Curseur : Aller à l'Écran {i}"));
+            required.Add(($"wallpaper.random.{i}", Loc.T($"Screen {i}: Random (active folder)", $"Écran {i} : Aléatoire (dossier actif)")));
+            required.Add(($"wallpaper.random.{i}.A", Loc.T($"Screen {i}: Random Folder A", $"Écran {i} : Aléatoire Dossier A")));
+            required.Add(($"wallpaper.random.{i}.B", Loc.T($"Screen {i}: Random Folder B", $"Écran {i} : Aléatoire Dossier B")));
+            required.Add(($"wallpaper.prev.{i}", Loc.T($"Screen {i}: Previous wallpaper", $"Écran {i} : Fond précédent")));
+            required.Add(($"cursor.screen.{i}", Loc.T($"Cursor: Go to Screen {i}", $"Curseur : Aller à l'Écran {i}")));
         }
 
         var existing = config.Hotkeys.ToDictionary(h => h.ActionId, StringComparer.OrdinalIgnoreCase);

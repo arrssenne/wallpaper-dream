@@ -7,6 +7,7 @@ using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
 using SixLabors.ImageSharp.Processing;
 using WallpaperDream.Core.Native;
+using WallpaperDream.Core.Services;
 using Cursors = System.Windows.Input.Cursors;
 using Image = SixLabors.ImageSharp.Image;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
@@ -178,7 +179,9 @@ public partial class ImagePreviewWindow : Window
             _zoomFactor = fitScale;
             PreviewImage.Width = _naturalWidth * fitScale;
             PreviewImage.Height = _naturalHeight * fitScale;
-            ZoomPercentText.Text = $"Ajusté ({(int)Math.Round(fitScale * 100)}%)";
+            ZoomPercentText.Text = Loc.T(
+                $"Fit ({(int)Math.Round(fitScale * 100)}%)",
+                $"Ajusté ({(int)Math.Round(fitScale * 100)}%)");
             PreviewScroll.Cursor = Cursors.Arrow;
         }
         else

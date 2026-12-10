@@ -41,6 +41,7 @@ public sealed class WallpaperService : IDisposable
         _watcherService = watcherService;
 
         Config = _configService.Load();
+        Loc.SetLanguage(Config.Language);
         RefreshMonitors(saveConfig: false);
 
         _rotationTimer = new System.Timers.Timer(15_000) { AutoReset = true };
@@ -79,7 +80,7 @@ public sealed class WallpaperService : IDisposable
             string? effectivePath = knownSource ?? snap.WindowsWallpaperPath;
             string displayName = !string.IsNullOrWhiteSpace(profile.Alias)
                 ? profile.Alias
-                : $"Écran {idx}";
+                : Loc.T($"Screen {idx}", $"Écran {idx}");
 
             monitors.Add(new MonitorInfo
             {
@@ -132,7 +133,9 @@ public sealed class WallpaperService : IDisposable
             {
                 DevicePath = snap.DevicePath,
                 GdiName = snap.GdiName,
-                Alias = snap.IsPrimary ? $"Écran {index} (Principal)" : $"Écran {index}"
+                Alias = snap.IsPrimary
+                    ? Loc.T($"Screen {index} (Primary)", $"Écran {index} (Principal)")
+                    : Loc.T($"Screen {index}", $"Écran {index}")
             };
             Config.Screens.Add(profile);
             modified = true;
@@ -282,7 +285,7 @@ public sealed class WallpaperService : IDisposable
     {
         if (!File.Exists(sourcePath))
         {
-            StatusMessage?.Invoke($"Fichier introuvable : {sourcePath}");
+            StatusMessage?.Invoke(Loc.T($"File not found: {sourcePath}", $"Fichier introuvable : {sourcePath}"));
             return false;
         }
 
@@ -292,7 +295,7 @@ public sealed class WallpaperService : IDisposable
             var monitor = GetMonitor(screenIndex);
             if (monitor is null)
             {
-                StatusMessage?.Invoke($"Écran {screenIndex} introuvable.");
+                StatusMessage?.Invoke(Loc.T($"Screen {screenIndex} not found.", $"Écran {screenIndex} introuvable."));
                 return false;
             }
 
@@ -329,13 +332,17 @@ public sealed class WallpaperService : IDisposable
             _lastScreenRotateUtc[monitor.DevicePath] = DateTime.UtcNow;
             IsSafeModeActive = false;
             _preSafeWallpapersByDevice = null;
-            StatusMessage?.Invoke($"Écran {screenIndex} : {Path.GetFileName(sourcePath)}");
+            StatusMessage?.Invoke(Loc.T(
+                $"Screen {screenIndex}: {Path.GetFileName(sourcePath)}",
+                $"Écran {screenIndex} : {Path.GetFileName(sourcePath)}"));
             StateChanged?.Invoke();
             return true;
         }
         catch (Exception ex)
         {
-            StatusMessage?.Invoke($"Erreur application Écran {screenIndex} : {ex.Message}");
+            StatusMessage?.Invoke(Loc.T(
+                $"Error applying to Screen {screenIndex}: {ex.Message}",
+                $"Erreur application Écran {screenIndex} : {ex.Message}"));
             return false;
         }
         finally
@@ -359,7 +366,9 @@ public sealed class WallpaperService : IDisposable
         var allImages = GetScreenImages(screenIndex, folderSelector);
         if (allImages.Count == 0)
         {
-            StatusMessage?.Invoke($"Aucune image disponible pour Écran {screenIndex} ({folderSelector ?? "actif"}).");
+            StatusMessage?.Invoke(Loc.T(
+                $"No image available for Screen {screenIndex} ({folderSelector ?? "active"}).",
+                $"Aucune image disponible pour Écran {screenIndex} ({folderSelector ?? "actif"})."));
             return null;
         }
 
@@ -416,7 +425,9 @@ public sealed class WallpaperService : IDisposable
 
         if (safeMap.Count == 0)
         {
-            StatusMessage?.Invoke("Mode SFW : aucune image de base configurée (onglet Paramètres).");
+            StatusMessage?.Invoke(Loc.T(
+                "SFW Mode: no base wallpaper configured (Settings tab).",
+                "Mode SFW : aucune image de base configurée (onglet Paramètres)."));
             return new Dictionary<int, string?>();
         }
 
@@ -429,7 +440,9 @@ public sealed class WallpaperService : IDisposable
 
         if (appliedCount == 0)
         {
-            StatusMessage?.Invoke("Mode SFW : aucune image de base n'a pu être appliquée.");
+            StatusMessage?.Invoke(Loc.T(
+                "SFW Mode: no base wallpaper could be applied.",
+                "Mode SFW : aucune image de base n'a pu être appliquée."));
             return result;
         }
 
@@ -442,7 +455,9 @@ public sealed class WallpaperService : IDisposable
             IsTimerPaused = true;
         }
 
-        StatusMessage?.Invoke($"Mode SFW activé sur {appliedCount} écran(s).");
+        StatusMessage?.Invoke(Loc.T(
+            $"SFW Mode enabled on {appliedCount} screen(s).",
+            $"Mode SFW activé sur {appliedCount} écran(s)."));
         StateChanged?.Invoke();
         return result;
     }
@@ -483,8 +498,8 @@ public sealed class WallpaperService : IDisposable
         }
 
         StatusMessage?.Invoke(restoredCount > 0
-            ? $"Mode normal restauré sur {restoredCount} écran(s)."
-            : "Mode SFW désactivé.");
+            ? Loc.T($"Normal mode restored on {restoredCount} screen(s).", $"Mode normal restauré sur {restoredCount} écran(s).")
+            : Loc.T("SFW Mode disabled.", "Mode SFW désactivé."));
         StateChanged?.Invoke();
         return result;
     }
@@ -591,14 +606,18 @@ public sealed class WallpaperService : IDisposable
         string? safePath = prof.SafeWallpaperPath;
         if (string.IsNullOrWhiteSpace(safePath) || !File.Exists(safePath))
         {
-            StatusMessage?.Invoke($"Mode SFW : aucune image de base définie pour Écran {screenIndex}.");
+            StatusMessage?.Invoke(Loc.T(
+                $"SFW Mode: no base wallpaper set for Screen {screenIndex}.",
+                $"Mode SFW : aucune image de base définie pour Écran {screenIndex}."));
             return null;
         }
 
         bool ok = await ApplyWallpaperAsync(screenIndex, safePath, recordHistory: true, ct: ct);
         if (ok)
         {
-            StatusMessage?.Invoke($"Fond SFW appliqué sur Écran {screenIndex} : {Path.GetFileName(safePath)}");
+            StatusMessage?.Invoke(Loc.T(
+                $"SFW wallpaper applied to Screen {screenIndex}: {Path.GetFileName(safePath)}",
+                $"Fond SFW appliqué sur Écran {screenIndex} : {Path.GetFileName(safePath)}"));
         }
         return ok ? safePath : null;
     }
@@ -631,7 +650,9 @@ public sealed class WallpaperService : IDisposable
         }
 
         _configService.Save(Config);
-        StatusMessage?.Invoke($"Mode SFW : {count} fond(s) actuel(s) enregistré(s) comme fonds de base.");
+        StatusMessage?.Invoke(Loc.T(
+            $"SFW Mode: {count} current wallpaper(s) saved as base wallpapers.",
+            $"Mode SFW : {count} fond(s) actuel(s) enregistré(s) comme fonds de base."));
         StateChanged?.Invoke();
         return count;
     }

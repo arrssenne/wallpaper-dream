@@ -1,0 +1,202 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- Common -->
+    <sys:String x:Key="S_Close">Close</sys:String>
+    <sys:String x:Key="S_Cancel">Cancel</sys:String>
+
+    <!-- MainWindow Header & Top Bar -->
+    <sys:String x:Key="S_AppTitle">Wallpaper Dream — Made by Arrssenne</sys:String>
+    <sys:String x:Key="S_HeaderTitle">Wallpaper Dream</sys:String>
+    <sys:String x:Key="S_MadeBy">✦ Made by Arrssenne</sys:String>
+    <sys:String x:Key="S_Top_RandomAll">🎲 Global Random</sys:String>
+    <sys:String x:Key="S_Top_SafeMode">🛡️ SFW Mode</sys:String>
+    <sys:String x:Key="S_Top_SafeMode_Tooltip">Toggle between configured base (SFW) wallpapers and previous wallpapers across all screens</sys:String>
+    <sys:String x:Key="S_Top_PickImage">🖼️ Pick Image</sys:String>
+    <sys:String x:Key="S_Top_TimerPause">⏸ Pause Timer</sys:String>
+    <sys:String x:Key="S_Top_DetectScreens">🔄 Detect Screens</sys:String>
+    <sys:String x:Key="S_Top_Feedback">💬 Feedback</sys:String>
+    <sys:String x:Key="S_Top_Feedback_Tooltip">Share what you like, dislike, or want in Wallpaper Dream</sys:String>
+    <sys:String x:Key="S_Top_About_Tooltip">About Wallpaper Dream (version, architecture &amp; Ko-fi link)</sys:String>
+
+    <!-- Main Tabs -->
+    <sys:String x:Key="S_Tab_ScreensFolders">Screens &amp; Folders</sys:String>
+    <sys:String x:Key="S_Tab_HotkeysCursor">Hotkeys &amp; Cursor</sys:String>
+    <sys:String x:Key="S_Tab_StreamDeck">Stream Deck &amp; API</sys:String>
+    <sys:String x:Key="S_Tab_Settings">Settings</sys:String>
+
+    <!-- Tab 1: Screens & Folders -->
+    <sys:String x:Key="S_Screen_CustomName">Custom name</sys:String>
+    <sys:String x:Key="S_Screen_FitMode">Fit mode (independent per screen)</sys:String>
+    <sys:String x:Key="S_Fit_Fill">Fill</sys:String>
+    <sys:String x:Key="S_Fit_Fit">Fit</sys:String>
+    <sys:String x:Key="S_Fit_Stretch">Stretch</sys:String>
+    <sys:String x:Key="S_Fit_Center">Center</sys:String>
+    <sys:String x:Key="S_Borders_Title">Borders / Bars (Fit &amp; Center modes)</sys:String>
+    <sys:String x:Key="S_Borders_AmbientBlur">Ambient blurred fill (instead of solid bars)</sys:String>
+    <sys:String x:Key="S_Borders_AmbientBlur_Tip">Fills black bars with a blurred and darkened version of the same image</sys:String>
+    <sys:String x:Key="S_Borders_ColorLabel">Color:</sys:String>
+    <sys:String x:Key="S_Borders_SwatchTip">Click to pick a custom color</sys:String>
+    <sys:String x:Key="S_Borders_HexTip">Hexadecimal color code (#RRGGBB)</sys:String>
+    <sys:String x:Key="S_Borders_PickBtn">🎨 Pick</sys:String>
+    <sys:String x:Key="S_Borders_PickTip">Open Windows custom color picker</sys:String>
+    <sys:String x:Key="S_Borders_BlackTip">Pure black (#000000)</sys:String>
+    <sys:String x:Key="S_Borders_ObsidianTip">Obsidian (#0D0B14 — default)</sys:String>
+    <sys:String x:Key="S_Borders_VioletTip">Dark violet (#1E1035)</sys:String>
+    <sys:String x:Key="S_Borders_EmeraldTip">Dark emerald (#0B241C)</sys:String>
+    <sys:String x:Key="S_Borders_SlateTip">Slate gray (#1F242D)</sys:String>
+    <sys:String x:Key="S_Orientation_Label">Orientation filter (random pick)</sys:String>
+    <sys:String x:Key="S_Orient_All">All images</sys:String>
+    <sys:String x:Key="S_Orient_MatchMonitor">Match screen (Portrait / Landscape)</sys:String>
+    <sys:String x:Key="S_Orient_Landscape">Landscape only</sys:String>
+    <sys:String x:Key="S_Orient_Portrait">Portrait only</sys:String>
+    <sys:String x:Key="S_Screen_TimerCheck">Timer on this screen (min):</sys:String>
+    <sys:String x:Key="S_Screen_SaveBtn">💾 Save Screen Settings</sys:String>
+    <sys:String x:Key="S_Screen_QuickActions">Quick actions on this screen</sys:String>
+    <sys:String x:Key="S_Screen_RandActive">🎲 Random (Active)</sys:String>
+    <sys:String x:Key="S_Screen_Prev">⏮ Previous</sys:String>
+    <sys:String x:Key="S_Screen_FolderA">🎲 Folder A</sys:String>
+    <sys:String x:Key="S_Screen_FolderB">🎲 Folder B</sys:String>
+    <sys:String x:Key="S_Screen_ChooseImg">🖼️ Pick Image</sys:String>
+    <sys:String x:Key="S_Screen_CursorHere">🖱️ Cursor Here</sys:String>
+    <sys:String x:Key="S_Screen_SafeHere">🛡️ SFW Wallpaper</sys:String>
+    <sys:String x:Key="S_Screen_SafeHereTip">Apply the configured SFW base wallpaper on this screen only</sys:String>
+    <sys:String x:Key="S_Screen_ChooseSafe">🛡️ Pick SFW</sys:String>
+    <sys:String x:Key="S_Screen_ChooseSafeTip">Choose the SFW base wallpaper for this screen</sys:String>
+    <sys:String x:Key="S_Screen_CursorNext">🔁 Next Cursor</sys:String>
+    <sys:String x:Key="S_Screen_CursorPrev">⏮ Prev Cursor</sys:String>
+    <sys:String x:Key="S_Folders_Title">Source folders for this screen</sys:String>
+    <sys:String x:Key="S_Folders_Subtitle">Add as many folders as you want (Day, Night, Favorites). Click « 🖼️ Images » to pick a wallpaper in a folder.</sys:String>
+    <sys:String x:Key="S_Folders_AddBtn">＋ Add Folder</sys:String>
+    <sys:String x:Key="S_Folder_ActiveBadge">Active</sys:String>
+    <sys:String x:Key="S_Folder_Subdirs">Subfolders</sys:String>
+    <sys:String x:Key="S_Folder_ImagesBtn">🖼️ Images</sys:String>
+    <sys:String x:Key="S_Folder_ImagesTip">Open the Quick Picker filtered to this folder</sys:String>
+    <sys:String x:Key="S_Folder_SetActive">Set Active</sys:String>
+    <sys:String x:Key="S_Folder_Rename">Rename</sys:String>
+
+    <!-- Tab 2: Hotkeys & Cursor -->
+    <sys:String x:Key="S_Cursor_Title">Cursor Warp</sys:String>
+    <sys:String x:Key="S_Cursor_TargetLabel">Landing position on target screen</sys:String>
+    <sys:String x:Key="S_Cursor_ModeLast">Remembered last position on screen</sys:String>
+    <sys:String x:Key="S_Cursor_ModeCenter">Exact center of screen</sys:String>
+    <sys:String x:Key="S_Cursor_PulseCheck">Show brief visual pulse ring around cursor</sys:String>
+    <sys:String x:Key="S_Cursor_CycleTitle">Rotate across screens</sys:String>
+    <sys:String x:Key="S_Cursor_NextBtn">🔁 Next screen (1→2→3)</sys:String>
+    <sys:String x:Key="S_Cursor_PrevBtn">⏮ Previous screen</sys:String>
+    <sys:String x:Key="S_Cursor_DirectTitle">Jump directly to a screen</sys:String>
+    <sys:String x:Key="S_Cursor_OrderTitle">Cursor Cycle Order</sys:String>
+    <sys:String x:Key="S_Cursor_OrderHint">Default order: Screen 1 → Screen 2 → Screen 3 → Screen 1. Use ↑/↓ to customize.</sys:String>
+    <sys:String x:Key="S_Hotkeys_Title">Global Hotkeys</sys:String>
+    <sys:String x:Key="S_Hotkeys_Banner">Click « Capture » then press a key combo (e.g. Ctrl+Alt+1). Esc to cancel.</sys:String>
+    <sys:String x:Key="S_Hotkeys_CaptureBtn">Capture</sys:String>
+    <sys:String x:Key="S_Hotkeys_ClearBtn">Clear</sys:String>
+
+    <!-- Tab 3: Stream Deck & API -->
+    <sys:String x:Key="S_Api_PortLabel">Local HTTP Port (127.0.0.1):</sys:String>
+    <sys:String x:Key="S_Api_ApplyBtn">Apply &amp; Restart API</sys:String>
+    <sys:String x:Key="S_Api_Intro">Ready-to-copy actions for Stream Deck (uses silent wallctl.exe without console flash, or local HTTP request)</sys:String>
+    <sys:String x:Key="S_Api_CopyWallctl">Copy wallctl</sys:String>
+    <sys:String x:Key="S_Api_CopyUrl">Copy URL</sys:String>
+    <sys:String x:Key="S_Api_TestBtn">Test</sys:String>
+
+    <!-- Tab 4: Settings -->
+    <sys:String x:Key="S_Settings_LangTitle">Language / Langue</sys:String>
+    <sys:String x:Key="S_Settings_LangLabel">Interface language:</sys:String>
+    <sys:String x:Key="S_Settings_LangHint">Applies immediately without restarting.</sys:String>
+    <sys:String x:Key="S_Settings_WinTitle">Windows Behavior &amp; Timer</sys:String>
+    <sys:String x:Key="S_Settings_StartWin">Launch automatically at Windows startup (silent in System Tray --minimized)</sys:String>
+    <sys:String x:Key="S_Settings_KeepPicker">Keep Quick Picker open after clicking a thumbnail</sys:String>
+    <sys:String x:Key="S_Settings_GlobalTimer">Global timer (all screens) every</sys:String>
+    <sys:String x:Key="S_Settings_Minutes">minutes</sys:String>
+    <sys:String x:Key="S_Settings_ApplyTimer">Apply timer</sys:String>
+    <sys:String x:Key="S_Settings_SafeTitle">SFW Mode — Base Wallpapers per Screen</sys:String>
+    <sys:String x:Key="S_Settings_SafeDesc">Pick a base wallpaper for each detected screen. Clicking « 🛡️ SFW Mode » (or hotkey / Stream Deck) toggles these wallpapers across all screens.</sys:String>
+    <sys:String x:Key="S_Settings_SafePreviewTip">Enlarge current base wallpaper</sys:String>
+    <sys:String x:Key="S_Settings_SafeBrowse">🖼️ Choose...</sys:String>
+    <sys:String x:Key="S_Settings_Clear">Clear</sys:String>
+    <sys:String x:Key="S_Settings_SafePauseTimer">Pause auto-rotation timer when SFW Mode is active</sys:String>
+    <sys:String x:Key="S_Settings_CaptureSafe">📸 Capture current wallpapers</sys:String>
+    <sys:String x:Key="S_Settings_ApplySafeNow">🛡️ Toggle SFW Mode now</sys:String>
+    <sys:String x:Key="S_Settings_StorageTitle">Portable Storage &amp; Cache</sys:String>
+    <sys:String x:Key="S_Settings_OpenData">📂 Open Data Folder</sys:String>
+    <sys:String x:Key="S_Settings_ClearCache">🧹 Clear Cache (thumbnails &amp; rendered)</sys:String>
+    <sys:String x:Key="S_Settings_AboutTitle">About Wallpaper Dream</sys:String>
+    <sys:String x:Key="S_Settings_AboutDesc">Native Windows multi-screen manager (.NET 9 WPF) — Made by Arrssenne</sys:String>
+    <sys:String x:Key="S_Settings_AboutHint">Clicking (X) hides the app in the System Tray. Use « Quit » to exit completely.</sys:String>
+    <sys:String x:Key="S_Settings_QuitAll">Quit Completely</sys:String>
+    <sys:String x:Key="S_Footer_Ready">Ready — Clicking (X) keeps Wallpaper Dream running in the System Tray.</sys:String>
+
+    <!-- PickerWindow -->
+    <sys:String x:Key="S_Picker_Title">Wallpaper Dream — Quick Visual Picker</sys:String>
+    <sys:String x:Key="S_Picker_BrowseOther">📂 Browse another folder...</sys:String>
+    <sys:String x:Key="S_Picker_RandHere">🎲 Random (this screen)</sys:String>
+    <sys:String x:Key="S_Picker_PrevHere">⏮ Previous Wallpaper</sys:String>
+    <sys:String x:Key="S_Picker_Search">Search:</sys:String>
+    <sys:String x:Key="S_Picker_Sort">Sort:</sys:String>
+    <sys:String x:Key="S_Picker_SortDate">Newest first</sys:String>
+    <sys:String x:Key="S_Picker_SortName">Name (A → Z)</sys:String>
+    <sys:String x:Key="S_Picker_SortRandom">Random</sys:String>
+    <sys:String x:Key="S_Picker_Size">Size:</sys:String>
+    <sys:String x:Key="S_Picker_KeepOpen">Keep open after click</sys:String>
+    <sys:String x:Key="S_Picker_ZoomTip">Enlarge / zoom image (or middle-click)</sys:String>
+    <sys:String x:Key="S_Picker_StatusDefault">Left-click: apply immediately • Right-click: options • Esc: close</sys:String>
+
+    <!-- ImagePreviewWindow -->
+    <sys:String x:Key="S_Preview_Title">Wallpaper Dream — Full-Size Preview</sys:String>
+    <sys:String x:Key="S_Preview_Prev">◀ Previous</sys:String>
+    <sys:String x:Key="S_Preview_Next">Next ▶</sys:String>
+    <sys:String x:Key="S_Preview_ZoomOutTip">Zoom out</sys:String>
+    <sys:String x:Key="S_Preview_Fit">Fit</sys:String>
+    <sys:String x:Key="S_Preview_FitTip">Fit to window</sys:String>
+    <sys:String x:Key="S_Preview_100Tip">Actual size (1:1)</sys:String>
+    <sys:String x:Key="S_Preview_ZoomInTip">Zoom in</sys:String>
+    <sys:String x:Key="S_Preview_Loading">Loading full resolution...</sys:String>
+    <sys:String x:Key="S_Preview_Hint">Wheel: zoom • Click &amp; drag: pan • Arrows ←/→: switch image • Esc: close</sys:String>
+
+    <!-- AboutWindow -->
+    <sys:String x:Key="S_About_WinTitle">About — Wallpaper Dream</sys:String>
+    <sys:String x:Key="S_About_Subtitle">Native Windows multi-screen wallpaper manager &amp; cursor utility</sys:String>
+    <sys:String x:Key="S_About_WhatTitle">What is Wallpaper Dream?</sys:String>
+    <sys:String x:Key="S_About_WhatIntro">Built to stay lightweight in the Windows System Tray, Wallpaper Dream independently manages 1 to N screens (landscape or portrait) with instant daily shortcuts:</sys:String>
+    <sys:String x:Key="S_About_Bullet1">• Automatic monitor detection by PnP hardware ID &amp; exact layout (Windows IDesktopWallpaper COM API).</sys:String>
+    <sys:String x:Key="S_About_Bullet2">• Unlimited folders per screen with live FileSystemWatcher and anti-repeat history (Previous button).</sys:String>
+    <sys:String x:Key="S_About_Bullet3">• Virtualized Quick Visual Picker with full-screen zoomable loupe (🔍), instant search &amp; WebP / EXIF support.</sys:String>
+    <sys:String x:Key="S_About_Bullet4">• Per-screen Fit / Center with ambient blurred fill (auto-trims baked-in black bars in memory without touching originals) and custom bar colors.</sys:String>
+    <sys:String x:Key="S_About_Bullet5">• Toggle SFW Mode (all screens &amp; per screen), saving previous wallpapers and auto-rotation timer state.</sys:String>
+    <sys:String x:Key="S_About_Bullet6">• Quick cursor warp across screens (cycle 1→2→3 or direct + pulse ring), global hotkeys, local HTTP API &amp; silent wallctl.exe CLI for Stream Deck.</sys:String>
+    <sys:String x:Key="S_About_ArchTitle">How it was built</sys:String>
+    <sys:String x:Key="S_About_AuthorLabel">Author</sys:String>
+    <sys:String x:Key="S_About_VersionLabel">Version</sys:String>
+    <sys:String x:Key="S_About_RuntimeLabel">Runtime</sys:String>
+    <sys:String x:Key="S_About_UiWinLabel">UI &amp; Windows</sys:String>
+    <sys:String x:Key="S_About_UiWinVal">Native C# / .NET 9 WPF (PerMonitorV2), COM IDesktopWallpaper, Win32 (SetCursorPos, RegisterHotKey, dark DWM bar)</sys:String>
+    <sys:String x:Key="S_About_ImgEngineLabel">Image Engine</sys:String>
+    <sys:String x:Key="S_About_ImgEngineVal">SixLabors.ImageSharp (640 px Lanczos3 thumbnails, WebP, EXIF AutoOrient, cached pre-rendering without modifying originals)</sys:String>
+    <sys:String x:Key="S_About_PrivacyLabel">Privacy &amp; Packaging</sys:String>
+    <sys:String x:Key="S_About_PrivacyVal">100% local with zero telemetry, portable config.json, SingleFile self-contained edition (win-x64)</sys:String>
+    <sys:String x:Key="S_About_TipsTitle">Quick Tips</sys:String>
+    <sys:String x:Key="S_About_Tip1">• Clicking (X) minimizes to the System Tray without stopping hotkeys or timers. Right-click the tray icon → Quit Wallpaper Dream to exit completely.</sys:String>
+    <sys:String x:Key="S_About_Tip2">• In the Quick Picker or SFW list, click 🔍 (or middle-click a thumbnail) to open the full-resolution zoomable preview.</sys:String>
+    <sys:String x:Key="S_About_KofiTitle">Support the project (Ko-fi)</sys:String>
+    <sys:String x:Key="S_About_KofiDesc">Wallpaper Dream is free, local and crafted with care. If it saves you time every day and you want to support future updates, you can buy a coffee on Ko-fi:</sys:String>
+    <sys:String x:Key="S_About_KofiBtn">☕ Support on Ko-fi</sys:String>
+    <sys:String x:Key="S_About_CopyLink">📋 Copy Link</sys:String>
+
+    <!-- FeedbackWindow -->
+    <sys:String x:Key="S_Feedback_WinTitle">Feedback &amp; Suggestions — Wallpaper Dream</sys:String>
+    <sys:String x:Key="S_Feedback_Header">Feedback &amp; Suggestions</sys:String>
+    <sys:String x:Key="S_Feedback_Sub">Tell us what you like, what annoys you, or what you would love to see in Wallpaper Dream. Nothing is sent automatically in the background.</sys:String>
+    <sys:String x:Key="S_Feedback_CatLabel">Category:</sys:String>
+    <sys:String x:Key="S_Feedback_CatGeneral">General feedback</sys:String>
+    <sys:String x:Key="S_Feedback_CatFeature">Feature idea / Suggestion</sys:String>
+    <sys:String x:Key="S_Feedback_CatBug">Bug report / Problem</sys:String>
+    <sys:String x:Key="S_Feedback_LikedLabel">What do you like?</sys:String>
+    <sys:String x:Key="S_Feedback_DislikedLabel">What do you dislike or find confusing?</sys:String>
+    <sys:String x:Key="S_Feedback_IdeasLabel">What would you love to see in Wallpaper Dream?</sys:String>
+    <sys:String x:Key="S_Feedback_IncludeSys">Include app version, .NET and Windows version (no personal file paths included)</sys:String>
+    <sys:String x:Key="S_Feedback_SendGitHub">🚀 Send on GitHub</sys:String>
+    <sys:String x:Key="S_Feedback_CopyBtn">📋 Copy Feedback</sys:String>
+
+</ResourceDictionary>

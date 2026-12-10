@@ -23,6 +23,7 @@ public partial class App : System.Windows.Application
     private MainWindow? _mainWindow;
     private PickerWindow? _pickerWindow;
     private AboutWindow? _aboutWindow;
+    private FeedbackWindow? _feedbackWindow;
     private CursorPulseWindow? _pulseWindow;
     private bool _allowRealClose;
 
@@ -51,6 +52,7 @@ public partial class App : System.Windows.Application
             _configService,
             _imageService,
             _watcherService);
+        ApplyLanguage(_wallpaperService.Config.Language);
         _cursorWarpService = new CursorWarpService(_wallpaperService);
         _apiServer = new LocalApiServer(_wallpaperService, _cursorWarpService, _configService);
 
@@ -70,7 +72,7 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             System.Windows.MessageBox.Show(
-                $"L'API HTTP locale n'a pas pu démarrer : {ex.Message}",
+                Loc.T($"Local HTTP API failed to start: {ex.Message}", $"L'API HTTP locale n'a pas pu démarrer : {ex.Message}"),
                 "Wallpaper Dream",
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
@@ -86,7 +88,8 @@ public partial class App : System.Windows.Application
             onShowMain: ShowMainWindow,
             onOpenPicker: () => OpenPicker(null, null),
             onExit: ExitApplication,
-            onOpenAbout: () => OpenAboutWindow(_mainWindow?.IsVisible == true ? _mainWindow : null));
+            onOpenAbout: () => OpenAboutWindow(_mainWindow?.IsVisible == true ? _mainWindow : null),
+            onOpenFeedback: () => OpenFeedbackWindow(_mainWindow?.IsVisible == true ? _mainWindow : null));
 
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
 
@@ -148,6 +151,69 @@ public partial class App : System.Windows.Application
 
         var helper = new System.Windows.Interop.WindowInteropHelper(_aboutWindow);
         WindowInterop.BringToFrontReliable(helper.Handle);
+    }
+
+    public void OpenFeedbackWindow(Window? owner = null)
+    {
+        if (_feedbackWindow is null)
+        {
+            _feedbackWindow = new FeedbackWindow();
+            if (owner is not null && owner.IsVisible)
+            {
+                _feedbackWindow.Owner = owner;
+            }
+            _feedbackWindow.Closed += (_, _) => _feedbackWindow = null;
+            _feedbackWindow.Show();
+        }
+        else
+        {
+            if (_feedbackWindow.WindowState == WindowState.Minimized)
+            {
+                _feedbackWindow.WindowState = WindowState.Normal;
+            }
+            _feedbackWindow.Activate();
+        }
+
+        var helper = new System.Windows.Interop.WindowInteropHelper(_feedbackWindow);
+        WindowInterop.BringToFrontReliable(helper.Handle);
+    }
+
+    public void ApplyLanguage(string? lang)
+    {
+        string normalized = Loc.NormalizeLanguage(lang);
+        Loc.SetLanguage(normalized);
+
+        var targetUri = new Uri($"Resources/Strings.{normalized}.xaml", UriKind.Relative);
+        var dicts = Resources.MergedDictionaries;
+        int existingIdx = -1;
+        for (int i = 0; i < dicts.Count; i++)
+        {
+            string? src = dicts[i].Source?.OriginalString;
+            if (!string.IsNullOrEmpty(src) && src.Contains("Resources/Strings.", StringComparison.OrdinalIgnoreCase))
+            {
+                existingIdx = i;
+                break;
+            }
+        }
+
+        var replacement = new ResourceDictionary { Source = targetUri };
+        if (existingIdx >= 0)
+        {
+            dicts[existingIdx] = replacement;
+        }
+        else
+        {
+            dicts.Add(replacement);
+        }
+
+        if (_wallpaperService is not null)
+        {
+            ConfigService.EnsureDefaultHotkeys(
+                _wallpaperService.Config,
+                Math.Max(1, _wallpaperService.Monitors.Count));
+        }
+
+        _trayManager?.RebuildMenu();
     }
 
     public void OpenPicker(int? screenIndex, string? folderId = null)
@@ -263,6 +329,7 @@ public partial class App : System.Windows.Application
         try { _wallpaperService?.Dispose(); } catch { }
         try { _pickerWindow?.ForceClose(); } catch { }
         try { _aboutWindow?.Close(); } catch { }
+        try { _feedbackWindow?.Close(); } catch { }
         try { _pulseWindow?.Close(); } catch { }
         try { _mainWindow?.Close(); } catch { }
         try { _singleInstanceMutex?.ReleaseMutex(); _singleInstanceMutex?.Dispose(); } catch { }

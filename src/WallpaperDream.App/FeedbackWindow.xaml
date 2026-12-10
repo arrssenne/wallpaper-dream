@@ -1,0 +1,121 @@
+<Window x:Class="WallpaperDream.App.FeedbackWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource S_Feedback_WinTitle}"
+        Width="620"
+        Height="660"
+        MinWidth="500"
+        MinHeight="520"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgDeepBrush}"
+        Foreground="{StaticResource TextPrimaryBrush}"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- En-tête -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="{DynamicResource S_Feedback_Header}"
+                       FontSize="20"
+                       FontWeight="Bold"
+                       Foreground="{StaticResource EmeraldBrush}" />
+            <TextBlock Text="{DynamicResource S_Feedback_Sub}"
+                       FontSize="12.5"
+                       TextWrapping="Wrap"
+                       Foreground="{StaticResource TextMutedBrush}"
+                       Margin="0,4,0,0" />
+        </StackPanel>
+
+        <!-- Formulaire défilable -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+            <Border Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10" LastChildFill="True">
+                        <TextBlock Text="{DynamicResource S_Feedback_CatLabel}"
+                                   VerticalAlignment="Center"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextMutedBrush}"
+                                   Margin="0,0,10,0" />
+                        <ComboBox x:Name="CategoryCombo" SelectedIndex="0">
+                            <ComboBoxItem Content="{DynamicResource S_Feedback_CatGeneral}" Tag="general" />
+                            <ComboBoxItem Content="{DynamicResource S_Feedback_CatFeature}" Tag="feature" />
+                            <ComboBoxItem Content="{DynamicResource S_Feedback_CatBug}" Tag="bug" />
+                        </ComboBox>
+                    </DockPanel>
+
+                    <TextBlock Text="{DynamicResource S_Feedback_LikedLabel}"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource EmeraldBrush}"
+                               Margin="0,0,0,4" />
+                    <TextBox x:Name="LikedBox"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"
+                             Height="86"
+                             VerticalContentAlignment="Top"
+                             Padding="8,6"
+                             Margin="0,0,0,10" />
+
+                    <TextBlock Text="{DynamicResource S_Feedback_DislikedLabel}"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource VioletLightBrush}"
+                               Margin="0,0,0,4" />
+                    <TextBox x:Name="DislikedBox"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"
+                             Height="86"
+                             VerticalContentAlignment="Top"
+                             Padding="8,6"
+                             Margin="0,0,0,10" />
+
+                    <TextBlock Text="{DynamicResource S_Feedback_IdeasLabel}"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource EmeraldBrush}"
+                               Margin="0,0,0,4" />
+                    <TextBox x:Name="IdeasBox"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"
+                             Height="96"
+                             VerticalContentAlignment="Top"
+                             Padding="8,6"
+                             Margin="0,0,0,10" />
+
+                    <CheckBox x:Name="IncludeSysInfoCheck"
+                              Content="{DynamicResource S_Feedback_IncludeSys}"
+                              IsChecked="True"
+                              Margin="0,2,0,12" />
+
+                    <StackPanel Orientation="Horizontal">
+                        <Button Content="{DynamicResource S_Feedback_SendGitHub}"
+                                Style="{StaticResource EmeraldButton}"
+                                Click="SendGitHub_Click"
+                                Margin="0,0,8,0" />
+                        <Button Content="{DynamicResource S_Feedback_CopyBtn}"
+                                Style="{StaticResource VioletButton}"
+                                Click="CopyFeedback_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+
+        <!-- Pied de fenêtre -->
+        <DockPanel Grid.Row="2" Margin="0,12,0,0" LastChildFill="False">
+            <TextBlock x:Name="StatusText"
+                       VerticalAlignment="Center"
+                       FontSize="12"
+                       Foreground="{StaticResource EmeraldBrush}" />
+            <Button DockPanel.Dock="Right"
+                    Content="{DynamicResource S_Close}"
+                    IsCancel="True"
+                    Width="104"
+                    Click="Close_Click" />
+        </DockPanel>
+    </Grid>
+</Window>
