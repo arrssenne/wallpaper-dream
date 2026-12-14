@@ -10,8 +10,11 @@ public sealed class FolderWatcherService : IDisposable
     private readonly ImageProcessingService _imageService;
     private readonly List<FileSystemWatcher> _watchers = [];
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _pending = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, CancellationTokenSource> _folderDebounce = new(StringComparer.OrdinalIgnoreCase);
+    private readonly SemaphoreSlim _prewarmGate = new(2, 2);
     private readonly object _sync = new();
     private List<WatchedEntry> _currentEntries = [];
+    private volatile bool _disposed;
 
     public event Action<string>? FolderImagesChanged;
 
@@ -22,6 +25,8 @@ public sealed class FolderWatcherService : IDisposable
 
     public void UpdateWatchedFolders(IEnumerable<WallpaperFolderConfig> folders)
     {
+        if (_disposed) return;
+
         var desired = folders
             .Where(f => !string.IsNullOrWhiteSpace(f.Path) && Directory.Exists(f.Path))
             .GroupBy(f => Path.GetFullPath(f.Path), StringComparer.OrdinalIgnoreCase)
@@ -31,6 +36,8 @@ public sealed class FolderWatcherService : IDisposable
 
         lock (_sync)
         {
+            if (_disposed) return;
+
             if (_currentEntries.Count == desired.Count &&
                 _currentEntries.Zip(desired).All(p =>
                     string.Equals(p.First.Path, p.Second.Path, StringComparison.OrdinalIgnoreCase) &&
@@ -57,26 +64,51 @@ public sealed class FolderWatcherService : IDisposable
             {
                 IncludeSubdirectories = entry.IncludeSubdirectories,
                 NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.CreationTime,
-                InternalBufferSize = 32 * 1024,
+                InternalBufferSize = 64 * 1024,
                 EnableRaisingEvents = true
             };
 
             watcher.Created += (_, e) => ScheduleFileProcessing(entry.Path, e.FullPath, isDelete: false);
             watcher.Changed += (_, e) => ScheduleFileProcessing(entry.Path, e.FullPath, isDelete: false);
-            watcher.Renamed += (_, e) => ScheduleFileProcessing(entry.Path, e.FullPath, isDelete: false);
+            watcher.Renamed += (_, e) =>
+            {
+                if (ImageProcessingService.IsSupportedImage(e.OldFullPath))
+                {
+                    if (_pending.TryRemove(e.OldFullPath, out var oldCts))
+                    {
+                        try { oldCts.Cancel(); } catch { }
+                    }
+                    ScheduleFolderRefresh(entry.Path);
+                }
+
+                if (ImageProcessingService.IsSupportedImage(e.FullPath))
+                {
+                    ScheduleFileProcessing(entry.Path, e.FullPath, isDelete: false);
+                }
+            };
             watcher.Deleted += (_, e) => ScheduleFileProcessing(entry.Path, e.FullPath, isDelete: true);
             watcher.Error += (_, _) =>
             {
+                if (_disposed) return;
+
+                bool restarted = false;
                 lock (_sync)
                 {
+                    if (_disposed) return;
                     if (_watchers.Remove(watcher))
                     {
                         try { watcher.Dispose(); } catch { }
                         if (Directory.Exists(entry.Path))
                         {
                             StartWatcherLocked(entry);
+                            restarted = true;
                         }
                     }
+                }
+
+                if (restarted)
+                {
+                    ScheduleFolderRefresh(entry.Path);
                 }
             };
 
@@ -89,40 +121,93 @@ public sealed class FolderWatcherService : IDisposable
 
     private void ScheduleFileProcessing(string rootFolder, string fullPath, bool isDelete)
     {
-        if (!ImageProcessingService.IsSupportedImage(fullPath))
+        if (_disposed || !ImageProcessingService.IsSupportedImage(fullPath))
         {
             return;
         }
 
         var newCts = new CancellationTokenSource();
-        var oldCts = _pending.AddOrUpdate(fullPath, newCts, (_, prev) =>
+        CancellationToken token = newCts.Token;
+
+        _pending.AddOrUpdate(fullPath, newCts, (_, prev) =>
         {
             try { prev.Cancel(); } catch { }
-            prev.Dispose();
             return newCts;
         });
-        if (!ReferenceEquals(oldCts, newCts))
-        {
-            // replaced previous CTS
-        }
 
         _ = Task.Run(async () =>
         {
-            var token = newCts.Token;
             try
             {
+                if (_disposed || token.IsCancellationRequested) return;
+
                 await Task.Delay(250, token);
+                if (_disposed || token.IsCancellationRequested) return;
+
                 if (!isDelete)
                 {
                     bool ready = await WaitForFileUnlockedAsync(fullPath, token);
-                    if (!ready) return;
-                    await _imageService.GetOrCreateThumbnailAsync(fullPath, 320, token);
+                    if (!ready || _disposed || token.IsCancellationRequested) return;
+
+                    bool gateAcquired = false;
+                    try
+                    {
+                        await _prewarmGate.WaitAsync(token);
+                        gateAcquired = true;
+                        if (_disposed || token.IsCancellationRequested) return;
+                        await _imageService.GetOrCreateThumbnailAsync(fullPath, 640, token);
+                    }
+                    finally
+                    {
+                        if (gateAcquired)
+                        {
+                            try { _prewarmGate.Release(); } catch (ObjectDisposedException) { }
+                        }
+                    }
                 }
 
-                if (!token.IsCancellationRequested)
+                if (!_disposed && !token.IsCancellationRequested)
                 {
-                    FolderImagesChanged?.Invoke(rootFolder);
+                    ScheduleFolderRefresh(rootFolder);
                 }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+            catch
+            {
+            }
+            finally
+            {
+                _pending.TryRemove(new KeyValuePair<string, CancellationTokenSource>(fullPath, newCts));
+                newCts.Dispose();
+            }
+        });
+    }
+
+    private void ScheduleFolderRefresh(string rootFolder)
+    {
+        if (_disposed) return;
+
+        var newCts = new CancellationTokenSource();
+        CancellationToken token = newCts.Token;
+
+        _folderDebounce.AddOrUpdate(rootFolder, newCts, (_, prev) =>
+        {
+            try { prev.Cancel(); } catch { }
+            return newCts;
+        });
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(350, token);
+                if (_disposed || token.IsCancellationRequested) return;
+                FolderImagesChanged?.Invoke(rootFolder);
             }
             catch (OperationCanceledException)
             {
@@ -132,7 +217,7 @@ public sealed class FolderWatcherService : IDisposable
             }
             finally
             {
-                _pending.TryRemove(new KeyValuePair<string, CancellationTokenSource>(fullPath, newCts));
+                _folderDebounce.TryRemove(new KeyValuePair<string, CancellationTokenSource>(rootFolder, newCts));
                 newCts.Dispose();
             }
         });
@@ -185,6 +270,9 @@ public sealed class FolderWatcherService : IDisposable
 
     public void Dispose()
     {
+        if (_disposed) return;
+        _disposed = true;
+
         lock (_sync)
         {
             ClearWatchersLocked();
@@ -192,8 +280,14 @@ public sealed class FolderWatcherService : IDisposable
 
         foreach (var kv in _pending)
         {
-            try { kv.Value.Cancel(); kv.Value.Dispose(); } catch { }
+            try { kv.Value.Cancel(); } catch { }
         }
-        _pending.Clear();
+
+        foreach (var kv in _folderDebounce)
+        {
+            try { kv.Value.Cancel(); } catch { }
+        }
+
+        try { _prewarmGate.Dispose(); } catch { }
     }
 }

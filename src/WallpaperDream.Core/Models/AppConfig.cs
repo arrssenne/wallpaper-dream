@@ -3,7 +3,7 @@ namespace WallpaperDream.Core.Models;
 public sealed class WallpaperFolderConfig
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
-    public string Name { get; set; } = "Dossier";
+    public string Name { get; set; } = "Folder";
     public string Path { get; set; } = string.Empty;
     public bool IncludeSubdirectories { get; set; }
 }
@@ -21,6 +21,7 @@ public sealed class ScreenProfile
     public List<WallpaperFolderConfig> Folders { get; set; } = [];
     public bool AutoRotateEnabled { get; set; }
     public int AutoRotateMinutes { get; set; } = 30;
+    public bool IsLocked { get; set; }
     public string? SafeWallpaperPath { get; set; }
     public string? LastWallpaperPath { get; set; }
     public List<string> History { get; set; } = [];
@@ -32,6 +33,14 @@ public sealed class HotkeyBinding
     public string ActionId { get; set; } = string.Empty;
     public string Label { get; set; } = string.Empty;
     public string Gesture { get; set; } = string.Empty;
+}
+
+public sealed class WallpaperScene
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
+    public string Name { get; set; } = string.Empty;
+    public Dictionary<string, string> WallpapersByDevice { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
 public sealed class AppConfig
@@ -47,9 +56,12 @@ public sealed class AppConfig
     public int GlobalAutoRotateMinutes { get; set; } = 30;
     public int PickerThumbnailSize { get; set; } = 240;
     public PickerSortMode PickerSortMode { get; set; } = PickerSortMode.DateDesc;
+    public int MonitorPreviewHeight { get; set; } = 280;
+    public string MonitorPreviewMode { get; set; } = "Cards";
     public List<string> CursorCycleDevicePaths { get; set; } = [];
     public List<ScreenProfile> Screens { get; set; } = [];
     public List<HotkeyBinding> Hotkeys { get; set; } = [];
+    public List<WallpaperScene> Scenes { get; set; } = [];
 }
 
 public sealed class RuntimeInfo
@@ -59,5 +71,6 @@ public sealed class RuntimeInfo
     public int ConfiguredPort { get; set; }
     public bool PortFallbackOccurred { get; set; }
     public DateTime StartedAtUtc { get; set; }
+    public string ApiToken { get; set; } = string.Empty;
     public string BaseUrl => $"http://127.0.0.1:{ApiPort}";
 }

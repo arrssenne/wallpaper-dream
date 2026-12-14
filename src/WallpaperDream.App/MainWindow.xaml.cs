@@ -60,6 +60,13 @@ public partial class MainWindow : Window
         public required bool HasSafePath { get; init; }
     }
 
+    private sealed class SceneItemVm
+    {
+        public required string Id { get; init; }
+        public required string Name { get; init; }
+        public required string ScreensInfo { get; init; }
+    }
+
     private readonly AppPaths _paths;
     private readonly WallpaperService _wallpaperService;
     private readonly CursorWarpService _cursorWarpService;
@@ -75,6 +82,7 @@ public partial class MainWindow : Window
     private int _selectedScreenIndex = 1;
     private bool _loadingUi;
     private string? _capturingActionId;
+    private List<StreamDeckActionVm> _allStreamDeckActions = [];
 
     public MainWindow(
         AppPaths paths,
@@ -118,6 +126,7 @@ public partial class MainWindow : Window
             _selectedScreenIndex = idx;
             RefreshScreenTab();
         };
+        MainMonitorMap.MonitorLockToggled += idx => _wallpaperService.ToggleScreenLock(idx);
 
         _wallpaperService.StateChanged += () => Dispatcher.BeginInvoke(RefreshAll);
         _wallpaperService.StatusMessage += msg => Dispatcher.BeginInvoke(() => FooterStatusText.Text = msg);
@@ -145,13 +154,14 @@ public partial class MainWindow : Window
                 _selectedScreenIndex = _wallpaperService.Monitors[0].Index;
             }
 
-            MainMonitorMap.UpdateMonitors(_wallpaperService.Monitors, _selectedScreenIndex, _imageService);
+            ApplyMonitorPreviewLayout();
             TimerToggleBtn.Content = _wallpaperService.IsTimerPaused
                 ? Loc.T("▶ Resume Timer", "▶ Reprendre Minuterie")
                 : Loc.T("⏸ Pause Timer", "⏸ Pause Minuterie");
             SafeModeBtn.Content = _wallpaperService.IsSafeModeActive
                 ? Loc.T("↩️ Exit SFW", "↩️ Quitter SFW")
                 : Loc.T("🛡️ SFW Mode", "🛡️ Mode SFW");
+            SafeModeBtn.Style = (Style)FindResource(_wallpaperService.IsSafeModeActive ? "WarningButton" : "EmeraldButton");
 
             RefreshApiStatus();
             RefreshScreenTab();
@@ -177,7 +187,7 @@ public partial class MainWindow : Window
 
         ApiStatusText.Text = rt.PortFallbackOccurred
             ? Loc.T($"API: 127.0.0.1:{rt.ApiPort} (fallback from {rt.ConfiguredPort})", $"API : 127.0.0.1:{rt.ApiPort} (repli depuis {rt.ConfiguredPort})")
-            : $"API : 127.0.0.1:{rt.ApiPort}";
+            : Loc.T($"API: 127.0.0.1:{rt.ApiPort}", $"API : 127.0.0.1:{rt.ApiPort}");
         ApiPortBox.Text = _wallpaperService.Config.ApiPort.ToString();
         ApiRuntimeDetails.Text = Loc.T(
             $"Running on {rt.BaseUrl} • runtime.json: {_paths.RuntimePath}",
@@ -186,48 +196,62 @@ public partial class MainWindow : Window
 
     private void RefreshScreenTab()
     {
-        var mon = _wallpaperService.GetMonitor(_selectedScreenIndex);
-        var prof = mon is null ? null : _wallpaperService.GetProfile(mon);
-
-        if (mon is null || prof is null)
+        bool prevLoading = _loadingUi;
+        _loadingUi = true;
+        try
         {
-            ScreenConfigHeader.Text = Loc.T("No screen detected", "Aucun écran détecté");
-            ScreenHardwareInfo.Text = string.Empty;
-            FoldersListBox.ItemsSource = null;
-            return;
-        }
+            var mon = _wallpaperService.GetMonitor(_selectedScreenIndex);
+            var prof = mon is null ? null : _wallpaperService.GetProfile(mon);
 
-        ScreenConfigHeader.Text = Loc.T($"{mon.DisplayName} (Screen {mon.Index})", $"{mon.DisplayName} (Écran {mon.Index})");
-        ScreenHardwareInfo.Text = $"{mon.GdiName} • {mon.Width}×{mon.Height} • {mon.OrientationLabel} • Pos ({mon.X}, {mon.Y})";
-        ScreenAliasBox.Text = prof.Alias;
-        SelectComboByTag(FitModeCombo, prof.FitMode.ToString());
-        AmbientBlurCheck.IsChecked = prof.AmbientBlurFill;
-        UpdateBandColorPreview(NormalizeHexColor(prof.BackgroundHex));
-        UpdateBorderFillHint();
-        SelectComboByTag(OrientationFilterCombo, prof.OrientationFilter.ToString());
-        ScreenAutoRotateCheck.IsChecked = prof.AutoRotateEnabled;
-        ScreenAutoMinutesBox.Text = prof.AutoRotateMinutes.ToString();
-        CurrentWallpaperLabel.Text = Loc.T(
-            $"Current wallpaper: {mon.CurrentWallpaperPath ?? "—"}",
-            $"Fond actuel : {mon.CurrentWallpaperPath ?? "—"}");
-
-        var items = new List<FolderItemVm>(prof.Folders.Count);
-        for (int i = 0; i < prof.Folders.Count; i++)
-        {
-            var f = prof.Folders[i];
-            string badge = i < 26 ? ((char)('A' + i)).ToString() : (i + 1).ToString();
-            bool isActive = string.Equals(f.Id, prof.ActiveFolderId, StringComparison.OrdinalIgnoreCase);
-            items.Add(new FolderItemVm
+            if (mon is null || prof is null)
             {
-                Id = f.Id,
-                SlotBadge = badge,
-                Name = f.Name,
-                Path = f.Path,
-                IncludeSubdirectories = f.IncludeSubdirectories,
-                ActiveVisibility = isActive ? Visibility.Visible : Visibility.Collapsed
-            });
+                ScreenConfigHeader.Text = Loc.T("No screen detected", "Aucun écran détecté");
+                ScreenHardwareInfo.Text = string.Empty;
+                CurrentWallpaperLabel.Text = "—";
+                OpenCurrentWallpaperBtn.IsEnabled = false;
+                FoldersListBox.ItemsSource = null;
+                return;
+            }
+
+            ScreenConfigHeader.Text = Loc.T($"{mon.DisplayName} (Screen {mon.Index})", $"{mon.DisplayName} (Écran {mon.Index})");
+            ScreenHardwareInfo.Text = $"{mon.GdiName} • {mon.Width}×{mon.Height} • {mon.OrientationLabel} • Pos ({mon.X}, {mon.Y})";
+            ScreenAliasBox.Text = prof.Alias;
+            SelectComboByTag(FitModeCombo, prof.FitMode.ToString());
+            AmbientBlurCheck.IsChecked = prof.AmbientBlurFill;
+            UpdateBandColorPreview(NormalizeHexColor(prof.BackgroundHex));
+            UpdateBorderFillHint();
+            SelectComboByTag(OrientationFilterCombo, prof.OrientationFilter.ToString());
+            ScreenAutoRotateCheck.IsChecked = prof.AutoRotateEnabled;
+            ScreenAutoMinutesBox.Text = prof.AutoRotateMinutes.ToString();
+
+            string? currentPath = mon.CurrentWallpaperPath;
+            CurrentWallpaperLabel.Text = Loc.T(
+                $"Current wallpaper: {currentPath ?? "—"}",
+                $"Fond actuel : {currentPath ?? "—"}");
+            OpenCurrentWallpaperBtn.IsEnabled = !string.IsNullOrWhiteSpace(currentPath) && File.Exists(currentPath);
+
+            var items = new List<FolderItemVm>(prof.Folders.Count);
+            for (int i = 0; i < prof.Folders.Count; i++)
+            {
+                var f = prof.Folders[i];
+                string badge = i < 26 ? ((char)('A' + i)).ToString() : (i + 1).ToString();
+                bool isActive = string.Equals(f.Id, prof.ActiveFolderId, StringComparison.OrdinalIgnoreCase);
+                items.Add(new FolderItemVm
+                {
+                    Id = f.Id,
+                    SlotBadge = badge,
+                    Name = f.Name,
+                    Path = f.Path,
+                    IncludeSubdirectories = f.IncludeSubdirectories,
+                    ActiveVisibility = isActive ? Visibility.Visible : Visibility.Collapsed
+                });
+            }
+            FoldersListBox.ItemsSource = items;
         }
-        FoldersListBox.ItemsSource = items;
+        finally
+        {
+            _loadingUi = prevLoading;
+        }
     }
 
     private void RefreshCursorAndHotkeysTab()
@@ -293,6 +317,7 @@ public partial class MainWindow : Window
         {
             new() { Title = Loc.T("JSON Status", "État JSON (Status)"), WallctlCommand = $"{wallctlPrefix} status", HttpMethod = "GET", HttpUrl = $"{baseUrl}/api/status" },
             new() { Title = Loc.T("Open Quick Visual Picker", "Ouvrir le Sélecteur Visuel"), WallctlCommand = $"{wallctlPrefix} picker", HttpMethod = "POST", HttpUrl = $"{baseUrl}/api/ui/picker" },
+            new() { Title = Loc.T("Identify Screens", "Identifier les écrans"), WallctlCommand = $"{wallctlPrefix} identify", HttpMethod = "POST", HttpUrl = $"{baseUrl}/api/ui/identify" },
             new() { Title = Loc.T("Global Random (all screens)", "Aléatoire Global (tous les écrans)"), WallctlCommand = $"{wallctlPrefix} random all", HttpMethod = "POST", HttpUrl = $"{baseUrl}/api/wallpaper/random/all" },
             new() { Title = Loc.T("SFW Mode (toggle all screens)", "Mode SFW (bascule tous écrans)"), WallctlCommand = $"{wallctlPrefix} safe", HttpMethod = "POST", HttpUrl = $"{baseUrl}/api/wallpaper/safe" },
             new() { Title = Loc.T("Cursor: Next screen (1→2→3)", "Curseur : Écran suivant (1→2→3)"), WallctlCommand = $"{wallctlPrefix} cursor next", HttpMethod = "POST", HttpUrl = $"{baseUrl}/api/cursor/next" },
@@ -303,16 +328,64 @@ public partial class MainWindow : Window
         foreach (var mon in _wallpaperService.Monitors)
         {
             int idx = mon.Index;
+            var prof = _wallpaperService.GetProfile(mon);
             list.Add(new() { Title = Loc.T($"Screen {idx}: Quick Visual Picker", $"Écran {idx} : Sélecteur Visuel"), WallctlCommand = $"{wallctlPrefix} picker {idx}", HttpMethod = "POST", HttpUrl = $"{baseUrl}/api/ui/picker?screen={idx}" });
             list.Add(new() { Title = Loc.T($"Screen {idx}: Random (Active)", $"Écran {idx} : Aléatoire (Actif)"), WallctlCommand = $"{wallctlPrefix} random {idx}", HttpMethod = "POST", HttpUrl = $"{baseUrl}/api/wallpaper/random/{idx}" });
-            list.Add(new() { Title = Loc.T($"Screen {idx}: Random Folder A", $"Écran {idx} : Aléatoire Dossier A"), WallctlCommand = $"{wallctlPrefix} random {idx} A", HttpMethod = "POST", HttpUrl = $"{baseUrl}/api/wallpaper/random/{idx}?folder=A" });
-            list.Add(new() { Title = Loc.T($"Screen {idx}: Random Folder B", $"Écran {idx} : Aléatoire Dossier B"), WallctlCommand = $"{wallctlPrefix} random {idx} B", HttpMethod = "POST", HttpUrl = $"{baseUrl}/api/wallpaper/random/{idx}?folder=B" });
+            if (prof is not null)
+            {
+                for (int f = 0; f < prof.Folders.Count; f++)
+                {
+                    string slot = f < 26 ? ((char)('A' + f)).ToString() : (f + 1).ToString();
+                    string folderName = string.IsNullOrWhiteSpace(prof.Folders[f].Name) ? slot : prof.Folders[f].Name;
+                    list.Add(new()
+                    {
+                        Title = Loc.T($"Screen {idx}: Random Folder {slot} ({folderName})", $"Écran {idx} : Aléatoire Dossier {slot} ({folderName})"),
+                        WallctlCommand = $"{wallctlPrefix} random {idx} {slot}",
+                        HttpMethod = "POST",
+                        HttpUrl = $"{baseUrl}/api/wallpaper/random/{idx}?folder={Uri.EscapeDataString(slot)}"
+                    });
+                }
+            }
+            list.Add(new() { Title = Loc.T($"Screen {idx}: Next wallpaper", $"Écran {idx} : Fond suivant"), WallctlCommand = $"{wallctlPrefix} next {idx}", HttpMethod = "POST", HttpUrl = $"{baseUrl}/api/wallpaper/next/{idx}" });
             list.Add(new() { Title = Loc.T($"Screen {idx}: Previous wallpaper", $"Écran {idx} : Fond précédent"), WallctlCommand = $"{wallctlPrefix} prev {idx}", HttpMethod = "POST", HttpUrl = $"{baseUrl}/api/wallpaper/prev/{idx}" });
+            list.Add(new() { Title = Loc.T($"Screen {idx}: Lock / Unlock", $"Écran {idx} : Verrouiller / Déverrouiller"), WallctlCommand = $"{wallctlPrefix} lock {idx}", HttpMethod = "POST", HttpUrl = $"{baseUrl}/api/wallpaper/lock/{idx}" });
             list.Add(new() { Title = Loc.T($"Screen {idx}: SFW wallpaper", $"Écran {idx} : Fond SFW"), WallctlCommand = $"{wallctlPrefix} safe {idx}", HttpMethod = "POST", HttpUrl = $"{baseUrl}/api/wallpaper/safe/{idx}" });
             list.Add(new() { Title = Loc.T($"Cursor: Go to Screen {idx}", $"Curseur : Aller à Écran {idx}"), WallctlCommand = $"{wallctlPrefix} cursor screen {idx}", HttpMethod = "POST", HttpUrl = $"{baseUrl}/api/cursor/screen/{idx}" });
         }
 
-        StreamDeckActionsList.ItemsSource = list;
+        foreach (var scene in _wallpaperService.Config.Scenes)
+        {
+            list.Add(new()
+            {
+                Title = Loc.T($"Scene: {scene.Name}", $"Scène : {scene.Name}"),
+                WallctlCommand = $"{wallctlPrefix} scene apply \"{scene.Name}\"",
+                HttpMethod = "POST",
+                HttpUrl = $"{baseUrl}/api/scenes/apply/{Uri.EscapeDataString(scene.Name)}"
+            });
+        }
+
+        _allStreamDeckActions = list;
+        ApplyStreamDeckFilter();
+    }
+
+    private void ApplyStreamDeckFilter()
+    {
+        if (StreamDeckActionsList is null) return;
+        string query = StreamDeckSearchBox?.Text?.Trim() ?? string.Empty;
+        List<StreamDeckActionVm> filtered = string.IsNullOrEmpty(query)
+            ? _allStreamDeckActions
+            : _allStreamDeckActions.Where(a =>
+                a.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                a.WallctlCommand.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                a.HttpUrl.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        StreamDeckActionsList.ItemsSource = filtered;
+        if (StreamDeckCountText is not null)
+        {
+            StreamDeckCountText.Text = string.IsNullOrEmpty(query)
+                ? Loc.T($"{filtered.Count} action(s)", $"{filtered.Count} action(s)")
+                : Loc.T($"{filtered.Count} / {_allStreamDeckActions.Count} action(s)", $"{filtered.Count} / {_allStreamDeckActions.Count} action(s)");
+        }
     }
 
     private void RefreshSettingsTab()
@@ -341,6 +414,19 @@ public partial class MainWindow : Window
             };
         }).ToList();
 
+        var scenes = _wallpaperService.Config.Scenes.Select(s =>
+        {
+            int count = s.WallpapersByDevice.Count;
+            return new SceneItemVm
+            {
+                Id = s.Id,
+                Name = s.Name,
+                ScreensInfo = Loc.T($"{count} screen(s)", $"{count} écran(s)")
+            };
+        }).ToList();
+        ScenesList.ItemsSource = scenes;
+        NoScenesText.Visibility = scenes.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
         StorageModeText.Text = _paths.IsPortableMode
             ? Loc.T($"Portable mode active: {_paths.DataDirectory}", $"Mode portable actif : {_paths.DataDirectory}")
             : Loc.T($"AppData mode active: {_paths.DataDirectory}", $"Mode AppData actif : {_paths.DataDirectory}");
@@ -359,17 +445,45 @@ public partial class MainWindow : Window
     private void OpenPicker_Click(object sender, RoutedEventArgs e) => _openPicker(_selectedScreenIndex, null);
     private void TimerToggle_Click(object sender, RoutedEventArgs e) => _wallpaperService.ToggleTimerPause();
     private void RefreshMonitors_Click(object sender, RoutedEventArgs e) => _wallpaperService.RefreshMonitors();
+    private void IdentifyScreens_Click(object sender, RoutedEventArgs e) => ScreenIdentifyWindow.ShowAll(_wallpaperService.Monitors);
     private void OpenFeedback_Click(object sender, RoutedEventArgs e) => ((App)System.Windows.Application.Current).OpenFeedbackWindow(this);
     private void OpenAbout_Click(object sender, RoutedEventArgs e) => ((App)System.Windows.Application.Current).OpenAboutWindow(this);
 
     // --- Onglet Écrans & Dossiers ---
 
-    private void FitModeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void FitModeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_loadingUi)
+        if (_loadingUi) return;
+        await CommitCurrentScreenSettings(saveToDisk: true);
+    }
+
+    private async void ScreenSettingField_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (_loadingUi) return;
+        await CommitCurrentScreenSettings(saveToDisk: true);
+    }
+
+    private async void ScreenSettingField_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (_loadingUi || e.Key != Key.Enter) return;
+        e.Handled = true;
+        await CommitCurrentScreenSettings(saveToDisk: true);
+        if (sender is UIElement el)
         {
-            UpdateBorderFillHint();
+            el.MoveFocus(new TraversalRequest(FocusNavigationDirection.Next));
         }
+    }
+
+    private async void OrientationFilterCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingUi) return;
+        await CommitCurrentScreenSettings(saveToDisk: true);
+    }
+
+    private async void ScreenAutoRotateCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loadingUi) return;
+        await CommitCurrentScreenSettings(saveToDisk: true);
     }
 
     private async void AmbientBlurCheck_Changed(object sender, RoutedEventArgs e)
@@ -584,43 +698,108 @@ public partial class MainWindow : Window
 
     private async void SaveScreenProfile_Click(object sender, RoutedEventArgs e)
     {
+        bool changed = await CommitCurrentScreenSettings(saveToDisk: true);
+        if (!changed)
+        {
+            _wallpaperService.SaveConfig();
+        }
+        FooterStatusText.Text = Loc.T(
+            $"Settings saved for Screen {_selectedScreenIndex}.",
+            $"Réglages enregistrés pour Écran {_selectedScreenIndex}.");
+    }
+
+    private async Task<bool> CommitCurrentScreenSettings(bool saveToDisk = true)
+    {
         var prof = _wallpaperService.GetProfile(_selectedScreenIndex);
-        if (prof is null) return;
+        if (prof is null) return false;
 
         var oldFit = prof.FitMode;
         bool oldBlur = prof.AmbientBlurFill;
         string oldBg = prof.BackgroundHex;
-        prof.Alias = ScreenAliasBox.Text.Trim();
-        if (FitModeCombo.SelectedItem is ComboBoxItem fitItem &&
-            Enum.TryParse<FitMode>(fitItem.Tag?.ToString(), out var fit))
+        bool changed = false;
+
+        string newAlias = ScreenAliasBox.Text.Trim();
+        if (!string.Equals(prof.Alias, newAlias, StringComparison.Ordinal))
         {
-            prof.FitMode = fit;
-        }
-        prof.AmbientBlurFill = AmbientBlurCheck.IsChecked == true;
-        prof.BackgroundHex = NormalizeHexColor(BandColorHexBox.Text, prof.BackgroundHex);
-        if (OrientationFilterCombo.SelectedItem is ComboBoxItem orientItem &&
-            Enum.TryParse<OrientationFilter>(orientItem.Tag?.ToString(), out var orient))
-        {
-            prof.OrientationFilter = orient;
-        }
-        prof.AutoRotateEnabled = ScreenAutoRotateCheck.IsChecked == true;
-        if (int.TryParse(ScreenAutoMinutesBox.Text, out int mins) && mins >= 1)
-        {
-            prof.AutoRotateMinutes = mins;
+            prof.Alias = newAlias;
+            changed = true;
         }
 
-        _wallpaperService.SaveConfig();
+        if (FitModeCombo.SelectedItem is ComboBoxItem fitItem &&
+            Enum.TryParse<FitMode>(fitItem.Tag?.ToString(), out var fit) &&
+            prof.FitMode != fit)
+        {
+            prof.FitMode = fit;
+            changed = true;
+        }
+
+        bool newBlur = AmbientBlurCheck.IsChecked == true;
+        if (prof.AmbientBlurFill != newBlur)
+        {
+            prof.AmbientBlurFill = newBlur;
+            changed = true;
+        }
+
+        string newBg = NormalizeHexColor(BandColorHexBox.Text, prof.BackgroundHex);
+        if (!string.Equals(prof.BackgroundHex, newBg, StringComparison.OrdinalIgnoreCase))
+        {
+            prof.BackgroundHex = newBg;
+            changed = true;
+        }
+
+        if (OrientationFilterCombo.SelectedItem is ComboBoxItem orientItem &&
+            Enum.TryParse<OrientationFilter>(orientItem.Tag?.ToString(), out var orient) &&
+            prof.OrientationFilter != orient)
+        {
+            prof.OrientationFilter = orient;
+            changed = true;
+        }
+
+        bool newAuto = ScreenAutoRotateCheck.IsChecked == true;
+        if (prof.AutoRotateEnabled != newAuto)
+        {
+            prof.AutoRotateEnabled = newAuto;
+            changed = true;
+        }
+
+        if (int.TryParse(ScreenAutoMinutesBox.Text, out int mins) && mins >= 1)
+        {
+            if (prof.AutoRotateMinutes != mins)
+            {
+                prof.AutoRotateMinutes = mins;
+                changed = true;
+            }
+        }
+        else
+        {
+            bool prevLoading = _loadingUi;
+            _loadingUi = true;
+            try
+            {
+                ScreenAutoMinutesBox.Text = prof.AutoRotateMinutes.ToString();
+            }
+            finally
+            {
+                _loadingUi = prevLoading;
+            }
+        }
+
         UpdateBandColorPreview(prof.BackgroundHex);
         UpdateBorderFillHint();
+
+        if (saveToDisk && changed)
+        {
+            _wallpaperService.SaveConfig();
+        }
+
         if (oldFit != prof.FitMode ||
             oldBlur != prof.AmbientBlurFill ||
             !string.Equals(oldBg, prof.BackgroundHex, StringComparison.OrdinalIgnoreCase))
         {
             await _wallpaperService.ReapplyCurrentWallpaperAsync(_selectedScreenIndex);
         }
-        FooterStatusText.Text = Loc.T(
-            $"Settings saved for Screen {_selectedScreenIndex}.",
-            $"Réglages enregistrés pour Écran {_selectedScreenIndex}.");
+
+        return changed;
     }
 
     private void AddFolder_Click(object sender, RoutedEventArgs e)
@@ -725,10 +904,40 @@ public partial class MainWindow : Window
     private async void RandomScreenA_Click(object sender, RoutedEventArgs e) => await _wallpaperService.RandomScreenAsync(_selectedScreenIndex, "A");
     private async void RandomScreenB_Click(object sender, RoutedEventArgs e) => await _wallpaperService.RandomScreenAsync(_selectedScreenIndex, "B");
     private async void PrevScreen_Click(object sender, RoutedEventArgs e) => await _wallpaperService.PreviousWallpaperAsync(_selectedScreenIndex);
+    private async void NextScreen_Click(object sender, RoutedEventArgs e) => await _wallpaperService.NextWallpaperAsync(_selectedScreenIndex);
     private void OpenPickerHere_Click(object sender, RoutedEventArgs e) => _openPicker(_selectedScreenIndex, null);
     private void WarpCursorHere_Click(object sender, RoutedEventArgs e) => _cursorWarpService.WarpToScreen(_selectedScreenIndex);
     private async void ApplySafeModeHere_Click(object sender, RoutedEventArgs e) => await _wallpaperService.ApplySafeModeScreenAsync(_selectedScreenIndex);
     private void ChooseSafeModeHere_Click(object sender, RoutedEventArgs e) => _openSafePicker(_selectedScreenIndex);
+
+    private void OpenCurrentWallpaper_Click(object sender, RoutedEventArgs e)
+    {
+        var mon = _wallpaperService.GetMonitor(_selectedScreenIndex);
+        string? path = mon?.CurrentWallpaperPath;
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
+        }
+        catch
+        {
+        }
+    }
+
+    private void OpenFolderInExplorer_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string id }) return;
+        var prof = _wallpaperService.GetProfile(_selectedScreenIndex);
+        var folder = prof?.Folders.FirstOrDefault(f => f.Id == id);
+        if (folder is null || string.IsNullOrWhiteSpace(folder.Path) || !Directory.Exists(folder.Path)) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder.Path}\"") { UseShellExecute = true });
+        }
+        catch
+        {
+        }
+    }
 
     // --- Onglet Raccourcis & Curseur ---
 
@@ -813,7 +1022,7 @@ public partial class MainWindow : Window
         parts.Add(key.ToString());
 
         string raw = string.Join("+", parts);
-        if (!HotkeyInterop.TryParseGesture(raw, out _, out _, out string normalized))
+        if (!HotkeyInterop.TryParseGesture(raw, out var parsedMods, out uint parsedVk, out string normalized))
         {
             int vkFallback = KeyInterop.VirtualKeyFromKey(key);
             if (vkFallback is >= 0x08 and <= 0xFE)
@@ -821,13 +1030,21 @@ public partial class MainWindow : Window
                 parts[^1] = $"VK_{vkFallback:X2}";
                 raw = string.Join("+", parts);
             }
-            if (!HotkeyInterop.TryParseGesture(raw, out _, out _, out normalized))
+            if (!HotkeyInterop.TryParseGesture(raw, out parsedMods, out parsedVk, out normalized))
             {
                 HotkeyCaptureBanner.Text = Loc.T(
                     $"Unsupported key ({raw}). Try another key.",
                     $"Touche non supportée ({raw}). Essaie une autre touche.");
                 return;
             }
+        }
+
+        if (!HotkeyInterop.IsSafeGlobalHotkey(parsedMods, parsedVk))
+        {
+            HotkeyCaptureBanner.Text = Loc.T(
+                $"Key '{normalized}' cannot be captured alone — combine it with Ctrl, Alt or Win (or use F1–F24).",
+                $"La touche « {normalized} » ne peut pas être capturée seule — associe-la avec Ctrl, Alt ou Win (ou utilise F1–F24).");
+            return;
         }
 
         var binding = _wallpaperService.Config.Hotkeys.FirstOrDefault(h => h.ActionId == _capturingActionId);
@@ -844,6 +1061,17 @@ public partial class MainWindow : Window
     }
 
     // --- Onglet Stream Deck & API ---
+
+    private void StreamDeckSearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        ApplyStreamDeckFilter();
+    }
+
+    private void ClearStreamDeckSearch_Click(object sender, RoutedEventArgs e)
+    {
+        StreamDeckSearchBox.Text = string.Empty;
+        StreamDeckSearchBox.Focus();
+    }
 
     private void RestartApi_Click(object sender, RoutedEventArgs e)
     {
@@ -875,9 +1103,17 @@ public partial class MainWindow : Window
         try
         {
             using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
-            HttpResponseMessage resp = vm.HttpMethod == "GET"
-                ? await client.GetAsync(vm.HttpUrl)
-                : await client.PostAsync(vm.HttpUrl, new StringContent(string.Empty));
+            using var req = new HttpRequestMessage(vm.HttpMethod == "GET" ? HttpMethod.Get : HttpMethod.Post, vm.HttpUrl);
+            string? apiToken = _apiServer.CurrentRuntime?.ApiToken;
+            if (!string.IsNullOrWhiteSpace(apiToken))
+            {
+                req.Headers.TryAddWithoutValidation(LocalApiServer.TokenHeaderName, apiToken);
+            }
+            if (vm.HttpMethod != "GET")
+            {
+                req.Content = new StringContent(string.Empty);
+            }
+            using HttpResponseMessage resp = await client.SendAsync(req);
             string body = await resp.Content.ReadAsStringAsync();
             FooterStatusText.Text = Loc.T(
                 $"API test ({(int)resp.StatusCode}): {body.Replace('\r', ' ').Replace('\n', ' ')}",
@@ -890,6 +1126,31 @@ public partial class MainWindow : Window
     }
 
     // --- Onglet Paramètres ---
+
+    private void ApplyMonitorPreviewLayout()
+    {
+        int h = Math.Clamp(_wallpaperService.Config.MonitorPreviewHeight, 140, 460);
+        string mode = string.Equals(_wallpaperService.Config.MonitorPreviewMode, "PhysicalMap", StringComparison.OrdinalIgnoreCase)
+            ? "PhysicalMap"
+            : "Cards";
+        bool useCards = mode == "Cards";
+
+        MonitorPreviewRow.Height = new GridLength(h);
+        if (PreviewHeightSlider is not null)
+        {
+            PreviewHeightSlider.Value = h;
+        }
+        if (PreviewHeightValueText is not null)
+        {
+            PreviewHeightValueText.Text = $"{h} px";
+        }
+        if (PreviewModeCombo is not null)
+        {
+            SelectComboByTag(PreviewModeCombo, mode);
+        }
+
+        MainMonitorMap.UpdateMonitors(_wallpaperService.Monitors, _selectedScreenIndex, _imageService, useCards);
+    }
 
     private void LanguageCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -905,6 +1166,85 @@ public partial class MainWindow : Window
                 "Language switched to English.",
                 "Langue changée en Français.");
         }
+    }
+
+    private void PreviewModeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingUi) return;
+        if (PreviewModeCombo.SelectedItem is ComboBoxItem item && item.Tag is string modeTag)
+        {
+            string mode = string.Equals(modeTag, "PhysicalMap", StringComparison.OrdinalIgnoreCase)
+                ? "PhysicalMap"
+                : "Cards";
+            _wallpaperService.Config.MonitorPreviewMode = mode;
+            _wallpaperService.SaveUiPreferences();
+            MainMonitorMap.UseCardLayout = mode == "Cards";
+        }
+    }
+
+    private void PreviewSizePreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string raw } && int.TryParse(raw, out int h))
+        {
+            int clamped = Math.Clamp(h, 140, 460);
+            _wallpaperService.Config.MonitorPreviewHeight = clamped;
+            bool prevLoading = _loadingUi;
+            _loadingUi = true;
+            try
+            {
+                MonitorPreviewRow.Height = new GridLength(clamped);
+                PreviewHeightSlider.Value = clamped;
+                PreviewHeightValueText.Text = $"{clamped} px";
+            }
+            finally
+            {
+                _loadingUi = prevLoading;
+            }
+            _wallpaperService.SaveUiPreferences();
+        }
+    }
+
+    private void PreviewHeightSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loadingUi || MonitorPreviewRow is null || PreviewHeightValueText is null || _wallpaperService is null)
+        {
+            return;
+        }
+
+        int h = Math.Clamp((int)Math.Round(e.NewValue), 140, 460);
+        _wallpaperService.Config.MonitorPreviewHeight = h;
+        MonitorPreviewRow.Height = new GridLength(h);
+        PreviewHeightValueText.Text = $"{h} px";
+
+        if (!PreviewHeightSlider.IsMouseCaptureWithin)
+        {
+            _wallpaperService.SaveUiPreferences();
+        }
+    }
+
+    private void PreviewHeightSlider_CommitSave(object sender, RoutedEventArgs e)
+    {
+        if (_loadingUi) return;
+        _wallpaperService.SaveUiPreferences();
+    }
+
+    private void MonitorPreviewSplitter_DragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)
+    {
+        int h = Math.Clamp((int)Math.Round(MonitorPreviewRow.ActualHeight), 140, 460);
+        _wallpaperService.Config.MonitorPreviewHeight = h;
+        bool prevLoading = _loadingUi;
+        _loadingUi = true;
+        try
+        {
+            MonitorPreviewRow.Height = new GridLength(h);
+            PreviewHeightSlider.Value = h;
+            PreviewHeightValueText.Text = $"{h} px";
+        }
+        finally
+        {
+            _loadingUi = prevLoading;
+        }
+        _wallpaperService.SaveUiPreferences();
     }
 
     private void GeneralSettings_Changed(object sender, RoutedEventArgs e)
@@ -950,6 +1290,68 @@ public partial class MainWindow : Window
     private void CaptureSafeFromCurrent_Click(object sender, RoutedEventArgs e)
     {
         _wallpaperService.CaptureCurrentAsSafeMode();
+    }
+
+    private void SaveCurrentScene_Click(object sender, RoutedEventArgs e)
+    {
+        string defaultName = Loc.T(
+            $"Scene {_wallpaperService.Config.Scenes.Count + 1}",
+            $"Scène {_wallpaperService.Config.Scenes.Count + 1}");
+        string? name = PromptTextDialog(
+            Loc.T("Save Scene", "Enregistrer la scène"),
+            Loc.T("Scene name (e.g. Work, Gaming, Night):", "Nom de la scène (ex. Travail, Jeu, Nuit) :"),
+            defaultName);
+        if (string.IsNullOrWhiteSpace(name)) return;
+
+        _wallpaperService.SaveCurrentAsScene(name.Trim());
+        RefreshAfterSceneMutation();
+    }
+
+    private async void ApplyScene_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string sceneId }) return;
+        await _wallpaperService.ApplySceneAsync(sceneId);
+    }
+
+    private void UpdateScene_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string sceneId }) return;
+        _wallpaperService.UpdateSceneWithCurrent(sceneId);
+        RefreshSettingsTab();
+        FooterStatusText.Text = Loc.T(
+            "Scene updated with current wallpapers.",
+            "Scène mise à jour avec les fonds actuels.");
+    }
+
+    private void RenameScene_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string sceneId }) return;
+        var scene = _wallpaperService.Config.Scenes.FirstOrDefault(s => s.Id == sceneId);
+        if (scene is null) return;
+
+        string? newName = PromptTextDialog(
+            Loc.T("Rename Scene", "Renommer la scène"),
+            Loc.T("New scene name:", "Nouveau nom de la scène :"),
+            scene.Name);
+        if (string.IsNullOrWhiteSpace(newName)) return;
+
+        _wallpaperService.RenameScene(sceneId, newName.Trim());
+        RefreshAfterSceneMutation();
+    }
+
+    private void DeleteScene_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string sceneId }) return;
+        _wallpaperService.DeleteScene(sceneId);
+        RefreshAfterSceneMutation();
+    }
+
+    private void RefreshAfterSceneMutation()
+    {
+        _hotkeyManager.RegisterAll(_wallpaperService.Config.Hotkeys);
+        RefreshSettingsTab();
+        RefreshCursorAndHotkeysTab();
+        RefreshStreamDeckTab();
     }
 
     private void SaveGlobalMinutes_Click(object sender, RoutedEventArgs e)

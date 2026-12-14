@@ -69,4 +69,53 @@ public sealed class ConfigAndPathsTests : IDisposable
             Assert.Equal(expectedNormalized, normalized);
         }
     }
+
+    [Fact]
+    public void MonitorPreviewSettings_HaveLargeCardDefaults_AndPersistRoundtrip()
+    {
+        var paths = new AppPaths(Path.Combine(_tempDir, "preview_cfg"));
+        var cfgService = new ConfigService(paths);
+
+        var cfg = cfgService.Load();
+        Assert.Equal(280, cfg.MonitorPreviewHeight);
+        Assert.Equal("Cards", cfg.MonitorPreviewMode);
+
+        cfg.MonitorPreviewHeight = 380;
+        cfg.MonitorPreviewMode = "PhysicalMap";
+        cfgService.Save(cfg);
+
+        var reloaded = cfgService.Load();
+        Assert.Equal(380, reloaded.MonitorPreviewHeight);
+        Assert.Equal("PhysicalMap", reloaded.MonitorPreviewMode);
+    }
+
+    [Fact]
+    public void ConfigService_EnsureDefaultHotkeys_HandlesDuplicatesAndNullWithoutThrowing()
+    {
+        var cfg = new AppConfig();
+        cfg.Hotkeys.Add(new HotkeyBinding { ActionId = null!, Gesture = "Ctrl+Alt+9" });
+        cfg.Hotkeys.Add(new HotkeyBinding { ActionId = "picker.open", Gesture = string.Empty });
+        cfg.Hotkeys.Add(new HotkeyBinding { ActionId = "picker.open", Gesture = "Ctrl+Shift+P" });
+
+        ConfigService.EnsureDefaultHotkeys(cfg, 3);
+
+        var pickerBindings = cfg.Hotkeys.Where(h => h.ActionId == "picker.open").ToList();
+        Assert.NotEmpty(pickerBindings);
+        Assert.Contains(pickerBindings, h => h.Gesture == "Ctrl+Shift+P");
+    }
+
+    [Theory]
+    [InlineData("A", false)]
+    [InlineData("Space", false)]
+    [InlineData("Enter", false)]
+    [InlineData("Ctrl+A", true)]
+    [InlineData("F13", true)]
+    [InlineData("Shift+F5", true)]
+    [InlineData("Pause", true)]
+    public void HotkeyInterop_IsSafeGlobalHotkey_BlocksBareTypingKeys(string gesture, bool expectedSafe)
+    {
+        bool parsed = HotkeyInterop.TryParseGesture(gesture, out var mods, out uint vk, out _);
+        Assert.True(parsed);
+        Assert.Equal(expectedSafe, HotkeyInterop.IsSafeGlobalHotkey(mods, vk));
+    }
 }

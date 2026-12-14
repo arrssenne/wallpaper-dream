@@ -108,6 +108,13 @@
         <Setter Property="Foreground" Value="#FEE2E2" />
     </Style>
 
+    <Style x:Key="WarningButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="#78350F" />
+        <Setter Property="BorderBrush" Value="{StaticResource WarningBrush}" />
+        <Setter Property="Foreground" Value="#FEF3C7" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
     <Style TargetType="TextBox">
         <Setter Property="Background" Value="{StaticResource BgInputBrush}" />
         <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />

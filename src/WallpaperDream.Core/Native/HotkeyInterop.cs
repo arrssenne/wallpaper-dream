@@ -80,6 +80,16 @@ public static class HotkeyInterop
         return true;
     }
 
+    public static bool IsSafeGlobalHotkey(HotkeyModifiers mods, uint vk)
+    {
+        if ((mods & (HotkeyModifiers.Control | HotkeyModifiers.Alt | HotkeyModifiers.Win)) != 0)
+        {
+            return true;
+        }
+
+        return vk is (>= 0x70 and <= 0x87) or 0x13 or (>= 0xB0 and <= 0xB3);
+    }
+
     private static bool TryMapKeyToken(string token, out uint vk, out string display)
     {
         vk = 0;

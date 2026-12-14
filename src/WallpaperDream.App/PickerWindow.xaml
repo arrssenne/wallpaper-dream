@@ -35,7 +35,7 @@
                 Margin="0,0,0,10">
             <DockPanel LastChildFill="False">
                 <TextBlock x:Name="SafeModeBannerText"
-                           Text="Mode SFW : clique sur une image pour la définir comme fond de base."
+                           Text="{DynamicResource S_Picker_SafeBannerDefault}"
                            FontWeight="SemiBold"
                            Foreground="{StaticResource EmeraldBrush}"
                            VerticalAlignment="Center" />
@@ -56,7 +56,7 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <controls:MonitorMapControl x:Name="PickerMonitorMap" Height="130" />
+            <controls:MonitorMapControl x:Name="PickerMonitorMap" Height="165" />
             <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Width="210">
                 <TextBlock x:Name="SelectedScreenLabel"
                            FontSize="14"
@@ -70,8 +70,19 @@
                         Style="{StaticResource VioletButton}"
                         Click="RandomHere_Click"
                         Margin="0,0,0,6" />
-                <Button Content="{DynamicResource S_Picker_PrevHere}"
-                        Click="PrevHere_Click" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0"
+                            Content="{DynamicResource S_Picker_PrevHere}"
+                            Click="PrevHere_Click" />
+                    <Button Grid.Column="1"
+                            Content="{DynamicResource S_Picker_NextHere}"
+                            Margin="6,0,0,0"
+                            Click="NextHere_Click" />
+                </Grid>
             </StackPanel>
         </Grid>
 
@@ -88,13 +99,13 @@
             <DockPanel LastChildFill="False">
                 <TextBlock Text="{DynamicResource S_Picker_Search}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextMutedBrush}" />
                 <TextBox x:Name="SearchBox"
-                         Width="210"
+                         Width="165"
                          TextChanged="SearchBox_TextChanged"
                          Margin="0,0,14,0" />
 
                 <TextBlock Text="{DynamicResource S_Picker_Sort}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextMutedBrush}" />
                 <ComboBox x:Name="SortCombo"
-                          Width="165"
+                          Width="150"
                           SelectionChanged="SortCombo_SelectionChanged"
                           Margin="0,0,14,0">
                     <ComboBoxItem Content="{DynamicResource S_Picker_SortDate}" Tag="DateDesc" />
@@ -102,15 +113,30 @@
                     <ComboBoxItem Content="{DynamicResource S_Picker_SortRandom}" Tag="Random" />
                 </ComboBox>
 
+                <TextBlock Text="{DynamicResource S_Picker_OrientFilter}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextMutedBrush}" />
+                <ComboBox x:Name="OrientFilterCombo"
+                          Width="135"
+                          Margin="0,0,14,0"
+                          SelectedIndex="0"
+                          SelectionChanged="OrientFilterCombo_SelectionChanged">
+                    <ComboBoxItem Content="{DynamicResource S_Picker_OrientAll}" Tag="All" />
+                    <ComboBoxItem Content="{DynamicResource S_Picker_OrientMatch}" Tag="MatchMonitor" />
+                    <ComboBoxItem Content="{DynamicResource S_Picker_OrientLandscape}" Tag="LandscapeOnly" />
+                    <ComboBoxItem Content="{DynamicResource S_Picker_OrientPortrait}" Tag="PortraitOnly" />
+                </ComboBox>
+
                 <TextBlock Text="{DynamicResource S_Picker_Size}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextMutedBrush}" />
                 <Slider x:Name="ThumbSizeSlider"
-                        Width="120"
+                        Width="110"
                         Minimum="160"
                         Maximum="380"
                         TickFrequency="20"
                         IsSnapToTickEnabled="True"
                         VerticalAlignment="Center"
                         ValueChanged="ThumbSizeSlider_ValueChanged"
+                        Thumb.DragCompleted="ThumbSizeSlider_CommitSave"
+                        PreviewMouseLeftButtonUp="ThumbSizeSlider_CommitSave"
+                        LostMouseCapture="ThumbSizeSlider_CommitSave"
                         Margin="0,0,14,0" />
 
                 <CheckBox x:Name="KeepOpenCheck"
@@ -162,8 +188,8 @@
                                         Height="{Binding TileHeight}"
                                         Margin="6"
                                         Background="{StaticResource BgCardBrush}"
-                                        BorderBrush="{StaticResource BorderBrushMain}"
-                                        BorderThickness="1.2"
+                                        BorderBrush="{Binding TileBorderBrush}"
+                                        BorderThickness="{Binding TileBorderThickness}"
                                         CornerRadius="8"
                                         Cursor="Hand"
                                         Loaded="TileBorder_Loaded"
@@ -182,6 +208,35 @@
                                                        Stretch="Uniform"
                                                        SnapsToDevicePixels="True"
                                                        RenderOptions.BitmapScalingMode="HighQuality" />
+                                                <StackPanel Orientation="Horizontal"
+                                                            HorizontalAlignment="Left"
+                                                            VerticalAlignment="Top"
+                                                            Margin="5"
+                                                            IsHitTestVisible="False">
+                                                    <Border Visibility="{Binding ActiveBadgeVisibility}"
+                                                            Background="#CC065F46"
+                                                            BorderBrush="#10B981"
+                                                            BorderThickness="1"
+                                                            CornerRadius="4"
+                                                            Padding="5,2"
+                                                            Margin="0,0,4,0">
+                                                        <TextBlock Text="{DynamicResource S_Picker_BadgeActive}"
+                                                                   FontSize="10"
+                                                                   FontWeight="Bold"
+                                                                   Foreground="#ECFDF5" />
+                                                    </Border>
+                                                    <Border Visibility="{Binding SfwBadgeVisibility}"
+                                                            Background="#CC312E81"
+                                                            BorderBrush="#818CF8"
+                                                            BorderThickness="1"
+                                                            CornerRadius="4"
+                                                            Padding="5,2">
+                                                        <TextBlock Text="{DynamicResource S_Picker_BadgeSfw}"
+                                                                   FontSize="10"
+                                                                   FontWeight="Bold"
+                                                                   Foreground="#EEF2FF" />
+                                                    </Border>
+                                                </StackPanel>
                                                 <Button Content="🔍"
                                                         Width="28"
                                                         Height="26"

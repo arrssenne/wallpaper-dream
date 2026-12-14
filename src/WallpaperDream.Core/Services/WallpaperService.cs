@@ -14,8 +14,8 @@ public sealed class WallpaperService : IDisposable
     private readonly ConcurrentDictionary<string, string> _knownSourceByDevice = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, DateTime> _lastScreenRotateUtc = new(StringComparer.OrdinalIgnoreCase);
     private readonly System.Timers.Timer _rotationTimer;
-    private readonly Random _rng = new();
 
+    private int _rotationTickActive;
     private DateTime _lastGlobalRotateUtc = DateTime.UtcNow;
     private Dictionary<string, string>? _preSafeWallpapersByDevice;
     private bool _wasTimerPausedBeforeSafe;
@@ -93,6 +93,7 @@ public sealed class WallpaperService : IDisposable
                 Width = snap.Width,
                 Height = snap.Height,
                 IsPrimary = snap.IsPrimary,
+                IsLocked = profile.IsLocked,
                 CurrentWallpaperPath = effectivePath,
                 WindowsWallpaperPath = snap.WindowsWallpaperPath
             });
@@ -169,6 +170,11 @@ public sealed class WallpaperService : IDisposable
         RefreshMonitors(saveConfig: false);
     }
 
+    public void SaveUiPreferences()
+    {
+        _configService.Save(Config);
+    }
+
     public void SyncWatchedFolders()
     {
         var allFolders = Config.Screens.SelectMany(s => s.Folders);
@@ -199,14 +205,12 @@ public sealed class WallpaperService : IDisposable
             return [.. profile.Folders];
         }
 
-        if (folderSelector.Equals("A", StringComparison.OrdinalIgnoreCase))
+        if (folderSelector.Length == 1 && char.IsAsciiLetter(folderSelector[0]))
         {
-            return profile.Folders.Count >= 1 ? [profile.Folders[0]] : [];
-        }
-
-        if (folderSelector.Equals("B", StringComparison.OrdinalIgnoreCase))
-        {
-            return profile.Folders.Count >= 2 ? [profile.Folders[1]] : [];
+            int letterIdx = char.ToUpperInvariant(folderSelector[0]) - 'A';
+            return letterIdx >= 0 && letterIdx < profile.Folders.Count
+                ? [profile.Folders[letterIdx]]
+                : [];
         }
 
         if (int.TryParse(folderSelector, out int oneBased) && oneBased >= 1 && oneBased <= profile.Folders.Count)
@@ -283,6 +287,14 @@ public sealed class WallpaperService : IDisposable
         bool recordHistory = true,
         CancellationToken ct = default)
     {
+        if (!IsValidLocalImagePath(sourcePath))
+        {
+            StatusMessage?.Invoke(Loc.T(
+                $"Invalid local image path: {sourcePath}",
+                $"Chemin d'image local invalide : {sourcePath}"));
+            return false;
+        }
+
         if (!File.Exists(sourcePath))
         {
             StatusMessage?.Invoke(Loc.T($"File not found: {sourcePath}", $"Fichier introuvable : {sourcePath}"));
@@ -372,11 +384,10 @@ public sealed class WallpaperService : IDisposable
             return null;
         }
 
-        var filtered = FilterByOrientation(allImages, monitor, profile.OrientationFilter);
-        var pool = filtered.Count > 0 ? filtered : allImages;
-
-        var candidates = ExcludeRecent(pool, profile, monitor.CurrentWallpaperPath);
-        var chosen = candidates[_rng.Next(candidates.Count)];
+        var candidates = Shuffle([.. ExcludeRecent(allImages, profile, monitor.CurrentWallpaperPath)]);
+        var chosen = profile.OrientationFilter == OrientationFilter.All
+            ? candidates[0]
+            : candidates.FirstOrDefault(c => MatchesOrientation(c, monitor, profile.OrientationFilter)) ?? candidates[0];
 
         bool ok = await ApplyWallpaperAsync(screenIndex, chosen.FilePath, recordHistory: true, ct: ct);
         return ok ? chosen.FilePath : null;
@@ -385,10 +396,27 @@ public sealed class WallpaperService : IDisposable
     public async Task<Dictionary<int, string?>> RandomAllAsync(CancellationToken ct = default)
     {
         var result = new Dictionary<int, string?>();
-        foreach (var monitor in Monitors.ToList())
+        var monitors = Monitors.ToList();
+        bool anyUnlocked = false;
+        foreach (var monitor in monitors)
         {
+            var profile = GetProfile(monitor);
+            if (profile?.IsLocked == true)
+            {
+                result[monitor.Index] = null;
+                continue;
+            }
+            anyUnlocked = true;
             result[monitor.Index] = await RandomScreenAsync(monitor.Index, "ACTIVE", ct);
         }
+
+        if (monitors.Count > 0 && !anyUnlocked)
+        {
+            StatusMessage?.Invoke(Loc.T(
+                "All screens are locked — nothing changed.",
+                "Tous les écrans sont verrouillés — aucun changement."));
+        }
+
         _lastGlobalRotateUtc = DateTime.UtcNow;
         return result;
     }
@@ -688,6 +716,171 @@ public sealed class WallpaperService : IDisposable
         return null;
     }
 
+    public async Task<string?> NextWallpaperAsync(int screenIndex, CancellationToken ct = default)
+    {
+        var monitor = GetMonitor(screenIndex);
+        var profile = monitor is null ? null : GetProfile(monitor);
+        if (monitor is null ||
+            profile is null ||
+            profile.History.Count < 2 ||
+            profile.HistoryCursor < 0 ||
+            profile.HistoryCursor >= profile.History.Count - 1)
+        {
+            return null;
+        }
+
+        int cursor = profile.HistoryCursor;
+        while (cursor < profile.History.Count - 1)
+        {
+            cursor++;
+            string candidate = profile.History[cursor];
+            if (File.Exists(candidate))
+            {
+                profile.HistoryCursor = cursor;
+                _configService.Save(Config);
+                bool ok = await ApplyWallpaperAsync(screenIndex, candidate, recordHistory: false, ct: ct);
+                return ok ? candidate : null;
+            }
+        }
+
+        return null;
+    }
+
+    public WallpaperScene SaveCurrentAsScene(string name)
+    {
+        string trimmed = string.IsNullOrWhiteSpace(name) ? "Scene" : name.Trim();
+        var snapshot = CaptureCurrentWallpapersByDevice();
+
+        var existing = Config.Scenes.FirstOrDefault(s =>
+            string.Equals(s.Name, trimmed, StringComparison.OrdinalIgnoreCase));
+
+        WallpaperScene scene;
+        if (existing is not null)
+        {
+            existing.WallpapersByDevice = snapshot;
+            existing.UpdatedAtUtc = DateTime.UtcNow;
+            scene = existing;
+        }
+        else
+        {
+            scene = new WallpaperScene
+            {
+                Name = trimmed,
+                WallpapersByDevice = snapshot,
+                UpdatedAtUtc = DateTime.UtcNow
+            };
+            Config.Scenes.Add(scene);
+        }
+
+        ConfigService.EnsureDefaultHotkeys(Config, Math.Max(1, Monitors.Count));
+        _configService.Save(Config);
+        StatusMessage?.Invoke(Loc.T(
+            $"Scene '{scene.Name}' saved ({snapshot.Count} screen(s)).",
+            $"Scène « {scene.Name} » enregistrée ({snapshot.Count} écran(s))."));
+        StateChanged?.Invoke();
+        return scene;
+    }
+
+    public bool UpdateSceneWithCurrent(string sceneId)
+    {
+        var scene = Config.Scenes.FirstOrDefault(s =>
+            string.Equals(s.Id, sceneId, StringComparison.OrdinalIgnoreCase));
+        if (scene is null) return false;
+
+        var snapshot = CaptureCurrentWallpapersByDevice();
+        scene.WallpapersByDevice = snapshot;
+        scene.UpdatedAtUtc = DateTime.UtcNow;
+        _configService.Save(Config);
+        StatusMessage?.Invoke(Loc.T(
+            $"Scene '{scene.Name}' updated ({snapshot.Count} screen(s)).",
+            $"Scène « {scene.Name} » mise à jour ({snapshot.Count} écran(s))."));
+        StateChanged?.Invoke();
+        return true;
+    }
+
+    public bool RenameScene(string sceneId, string newName)
+    {
+        string trimmed = newName?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmed)) return false;
+
+        var scene = Config.Scenes.FirstOrDefault(s =>
+            string.Equals(s.Id, sceneId, StringComparison.OrdinalIgnoreCase));
+        if (scene is null) return false;
+
+        scene.Name = trimmed;
+        scene.UpdatedAtUtc = DateTime.UtcNow;
+        ConfigService.EnsureDefaultHotkeys(Config, Math.Max(1, Monitors.Count));
+        _configService.Save(Config);
+        StateChanged?.Invoke();
+        return true;
+    }
+
+    public bool DeleteScene(string sceneId)
+    {
+        int removed = Config.Scenes.RemoveAll(s =>
+            string.Equals(s.Id, sceneId, StringComparison.OrdinalIgnoreCase));
+        if (removed == 0) return false;
+
+        ConfigService.EnsureDefaultHotkeys(Config, Math.Max(1, Monitors.Count));
+        _configService.Save(Config);
+        StateChanged?.Invoke();
+        return true;
+    }
+
+    public async Task<Dictionary<int, string?>> ApplySceneAsync(string idOrName, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(idOrName))
+        {
+            return new Dictionary<int, string?>();
+        }
+
+        var scene = Config.Scenes.FirstOrDefault(s =>
+            string.Equals(s.Id, idOrName, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(s.Name, idOrName, StringComparison.OrdinalIgnoreCase));
+        if (scene is null)
+        {
+            return new Dictionary<int, string?>();
+        }
+
+        var map = new Dictionary<int, string>();
+        foreach (var mon in Monitors.ToList())
+        {
+            if (scene.WallpapersByDevice.TryGetValue(mon.DevicePath, out string? path) &&
+                !string.IsNullOrWhiteSpace(path) &&
+                IsValidLocalImagePath(path) &&
+                File.Exists(path))
+            {
+                map[mon.Index] = path;
+            }
+        }
+
+        var result = await ApplyBatchAsync(map, recordHistory: true, ct);
+        int count = result.Values.Count(v => !string.IsNullOrWhiteSpace(v));
+
+        IsSafeModeActive = false;
+        _preSafeWallpapersByDevice = null;
+
+        StatusMessage?.Invoke(Loc.T(
+            $"Scene '{scene.Name}' applied ({count} screen(s)).",
+            $"Scène « {scene.Name} » appliquée ({count} écran(s))."));
+        StateChanged?.Invoke();
+        return result;
+    }
+
+    private Dictionary<string, string> CaptureCurrentWallpapersByDevice()
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var monitor in Monitors)
+        {
+            string? current = monitor.CurrentWallpaperPath ?? monitor.WindowsWallpaperPath;
+            if (!string.IsNullOrWhiteSpace(current) && File.Exists(current))
+            {
+                map[monitor.DevicePath] = current;
+            }
+        }
+        return map;
+    }
+
     public void PauseTimer()
     {
         IsTimerPaused = true;
@@ -712,9 +905,42 @@ public sealed class WallpaperService : IDisposable
         return IsTimerPaused;
     }
 
+    public bool SetScreenLock(int screenIndex, bool locked)
+    {
+        var monitor = GetMonitor(screenIndex);
+        if (monitor is null) return false;
+
+        var profile = GetProfile(monitor);
+        if (profile is null) return false;
+
+        profile.IsLocked = locked;
+        monitor.IsLocked = locked;
+        _configService.Save(Config);
+
+        StatusMessage?.Invoke(locked
+            ? Loc.T(
+                $"Screen {screenIndex} locked (skipped by global random & timer).",
+                $"Écran {screenIndex} verrouillé (ignoré par l'aléatoire global et la minuterie).")
+            : Loc.T(
+                $"Screen {screenIndex} unlocked.",
+                $"Écran {screenIndex} déverrouillé."));
+
+        StateChanged?.Invoke();
+        return locked;
+    }
+
+    public bool ToggleScreenLock(int screenIndex)
+    {
+        var monitor = GetMonitor(screenIndex);
+        if (monitor is null) return false;
+
+        bool current = GetProfile(monitor)?.IsLocked ?? monitor.IsLocked;
+        return SetScreenLock(screenIndex, !current);
+    }
+
     private async Task OnRotationTickAsync()
     {
-        if (_disposed || IsTimerPaused) return;
+        if (_disposed || IsTimerPaused || Interlocked.CompareExchange(ref _rotationTickActive, 1, 0) != 0) return;
 
         try
         {
@@ -733,7 +959,7 @@ public sealed class WallpaperService : IDisposable
             foreach (var monitor in Monitors.ToList())
             {
                 var profile = GetProfile(monitor);
-                if (profile is null || !profile.AutoRotateEnabled || profile.Folders.Count == 0)
+                if (profile is null || profile.IsLocked || !profile.AutoRotateEnabled || profile.Folders.Count == 0)
                 {
                     continue;
                 }
@@ -750,9 +976,13 @@ public sealed class WallpaperService : IDisposable
         catch
         {
         }
+        finally
+        {
+            Interlocked.Exchange(ref _rotationTickActive, 0);
+        }
     }
 
-    private static List<ImageEntry> FilterByOrientation(
+    public static List<ImageEntry> FilterByOrientation(
         IReadOnlyList<ImageEntry> entries,
         MonitorInfo monitor,
         OrientationFilter filter)
@@ -760,6 +990,25 @@ public sealed class WallpaperService : IDisposable
         if (filter == OrientationFilter.All)
         {
             return [.. entries];
+        }
+
+        var result = new List<ImageEntry>();
+        foreach (var entry in entries)
+        {
+            if (MatchesOrientation(entry, monitor, filter))
+            {
+                result.Add(entry);
+            }
+        }
+
+        return result;
+    }
+
+    private static bool MatchesOrientation(ImageEntry entry, MonitorInfo monitor, OrientationFilter filter)
+    {
+        if (filter == OrientationFilter.All)
+        {
+            return true;
         }
 
         OrientationKind target = filter switch
@@ -770,24 +1019,48 @@ public sealed class WallpaperService : IDisposable
             _ => monitor.Orientation
         };
 
-        var result = new List<ImageEntry>();
-        foreach (var entry in entries)
+        var dims = ImageProcessingService.TryIdentifyDimensionsCached(
+            entry.FilePath,
+            entry.LastWriteTimeUtc.Ticks,
+            entry.FileSize);
+        if (dims is null)
         {
-            var dims = ImageProcessingService.TryIdentifyDimensions(entry.FilePath);
-            if (dims is null) continue;
-            var kind = dims.Value.Width > dims.Value.Height
-                ? OrientationKind.Landscape
-                : dims.Value.Height > dims.Value.Width
-                    ? OrientationKind.Portrait
-                    : OrientationKind.Square;
-
-            if (kind == target || kind == OrientationKind.Square)
-            {
-                result.Add(entry);
-            }
+            return false;
         }
 
-        return result;
+        var kind = dims.Value.Width > dims.Value.Height
+            ? OrientationKind.Landscape
+            : dims.Value.Height > dims.Value.Width
+                ? OrientationKind.Portrait
+                : OrientationKind.Square;
+
+        return kind == target || kind == OrientationKind.Square;
+    }
+
+    private static bool IsValidLocalImagePath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return false;
+        }
+
+        if (path.StartsWith(@"\\", StringComparison.Ordinal) ||
+            path.StartsWith("//", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        if (!Path.IsPathFullyQualified(path))
+        {
+            return false;
+        }
+
+        if (Uri.TryCreate(path, UriKind.Absolute, out var uri) && uri.IsUnc)
+        {
+            return false;
+        }
+
+        return ImageProcessingService.IsSupportedImage(path);
     }
 
     private static IReadOnlyList<ImageEntry> ExcludeRecent(
@@ -837,11 +1110,11 @@ public sealed class WallpaperService : IDisposable
         profile.HistoryCursor = profile.History.Count - 1;
     }
 
-    private List<ImageEntry> Shuffle(List<ImageEntry> list)
+    private static List<ImageEntry> Shuffle(List<ImageEntry> list)
     {
         for (int i = list.Count - 1; i > 0; i--)
         {
-            int j = _rng.Next(i + 1);
+            int j = Random.Shared.Next(i + 1);
             (list[i], list[j]) = (list[j], list[i]);
         }
         return list;

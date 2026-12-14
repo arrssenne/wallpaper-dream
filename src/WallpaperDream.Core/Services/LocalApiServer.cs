@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -8,6 +9,9 @@ namespace WallpaperDream.Core.Services;
 
 public sealed class LocalApiServer : IDisposable
 {
+    public const string TokenHeaderName = "X-WallpaperDream-Token";
+    private const int MaxBodyBytes = 32 * 1024;
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
@@ -29,6 +33,7 @@ public sealed class LocalApiServer : IDisposable
 
     public event Action<int?>? OpenPickerRequested;
     public event Action? ShowMainWindowRequested;
+    public event Action? IdentifyScreensRequested;
 
     public LocalApiServer(
         WallpaperService wallpaperService,
@@ -57,7 +62,6 @@ public sealed class LocalApiServer : IDisposable
                 listener.Start();
                 _listener = listener;
                 _cts = new CancellationTokenSource();
-                _listenTask = Task.Run(() => AcceptLoopAsync(_cts.Token));
 
                 CurrentRuntime = new RuntimeInfo
                 {
@@ -65,9 +69,11 @@ public sealed class LocalApiServer : IDisposable
                     ApiPort = candidate,
                     ConfiguredPort = configuredPort,
                     PortFallbackOccurred = offset > 0,
-                    StartedAtUtc = DateTime.UtcNow
+                    StartedAtUtc = DateTime.UtcNow,
+                    ApiToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant()
                 };
                 _configService.WriteRuntimeInfo(CurrentRuntime);
+                _listenTask = Task.Run(() => AcceptLoopAsync(_cts.Token));
                 return CurrentRuntime;
             }
             catch (HttpListenerException ex)
@@ -78,7 +84,8 @@ public sealed class LocalApiServer : IDisposable
         }
 
         throw new InvalidOperationException(
-            $"Impossible de démarrer l'API HTTP locale autour du port {configuredPort}.", lastError);
+            Loc.T($"Unable to start local HTTP API around port {configuredPort}.", $"Impossible de démarrer l'API HTTP locale autour du port {configuredPort}."),
+            lastError);
     }
 
     public void Stop()
@@ -118,15 +125,31 @@ public sealed class LocalApiServer : IDisposable
     {
         try
         {
+            var runtime = CurrentRuntime;
+            string? host = ctx.Request.Headers["Host"];
+            if (runtime is null ||
+                string.IsNullOrWhiteSpace(host) ||
+                (!host.Equals($"127.0.0.1:{runtime.ApiPort}", StringComparison.OrdinalIgnoreCase) &&
+                 !host.Equals($"localhost:{runtime.ApiPort}", StringComparison.OrdinalIgnoreCase)))
+            {
+                await WriteJsonAsync(ctx.Response, 403, new { ok = false, error = "Forbidden host" });
+                return;
+            }
+
             string method = ctx.Request.HttpMethod.ToUpperInvariant();
             string path = (ctx.Request.Url?.AbsolutePath ?? "/").TrimEnd('/');
             if (string.IsNullOrEmpty(path)) path = "/";
 
             if (method == "OPTIONS")
             {
-                ctx.Response.StatusCode = 204;
-                AddCorsHeaders(ctx.Response);
+                ctx.Response.StatusCode = 405;
                 ctx.Response.Close();
+                return;
+            }
+
+            if (!IsValidToken(ctx.Request.Headers[TokenHeaderName], runtime.ApiToken))
+            {
+                await WriteJsonAsync(ctx.Response, 401, new { ok = false, error = "Unauthorized" });
                 return;
             }
 
@@ -135,7 +158,15 @@ public sealed class LocalApiServer : IDisposable
                 var payload = new
                 {
                     ok = true,
-                    runtime = CurrentRuntime,
+                    runtime = new
+                    {
+                        processId = runtime.ProcessId,
+                        apiPort = runtime.ApiPort,
+                        configuredPort = runtime.ConfiguredPort,
+                        portFallbackOccurred = runtime.PortFallbackOccurred,
+                        startedAtUtc = runtime.StartedAtUtc,
+                        baseUrl = runtime.BaseUrl
+                    },
                     timerPaused = _wallpaperService.IsTimerPaused,
                     safeModeActive = _wallpaperService.IsSafeModeActive,
                     globalAutoRotateEnabled = _wallpaperService.Config.GlobalAutoRotateEnabled,
@@ -153,12 +184,19 @@ public sealed class LocalApiServer : IDisposable
                             width = m.Width,
                             height = m.Height,
                             isPrimary = m.IsPrimary,
+                            isLocked = m.IsLocked,
                             orientation = m.Orientation.ToString(),
                             fitMode = prof?.FitMode.ToString() ?? "Fill",
                             currentWallpaperPath = m.CurrentWallpaperPath,
                             safeWallpaperPath = prof?.SafeWallpaperPath,
                             folders = prof?.Folders.Select(f => new { f.Id, f.Name, f.Path }) ?? []
                         };
+                    }),
+                    scenes = _wallpaperService.Config.Scenes.Select(sc => new
+                    {
+                        id = sc.Id,
+                        name = sc.Name,
+                        screenCount = sc.WallpapersByDevice.Count
                     })
                 };
                 await WriteJsonAsync(ctx.Response, 200, payload);
@@ -177,6 +215,68 @@ public sealed class LocalApiServer : IDisposable
             {
                 ShowMainWindowRequested?.Invoke();
                 await WriteJsonAsync(ctx.Response, 200, new { ok = true, action = "show" });
+                return;
+            }
+
+            if (method == "POST" && path == "/api/ui/identify")
+            {
+                IdentifyScreensRequested?.Invoke();
+                await WriteJsonAsync(ctx.Response, 200, new { ok = true, action = "identify" });
+                return;
+            }
+
+            if (method == "GET" && path == "/api/scenes")
+            {
+                var scenes = _wallpaperService.Config.Scenes.Select(sc => new
+                {
+                    id = sc.Id,
+                    name = sc.Name,
+                    updatedAtUtc = sc.UpdatedAtUtc,
+                    screenCount = sc.WallpapersByDevice.Count,
+                    wallpapersByDevice = sc.WallpapersByDevice
+                });
+                await WriteJsonAsync(ctx.Response, 200, new { ok = true, scenes });
+                return;
+            }
+
+            if (method == "POST" && path == "/api/scenes/save")
+            {
+                string name = ctx.Request.QueryString["name"] ?? "Scene";
+                var saved = _wallpaperService.SaveCurrentAsScene(name);
+                await WriteJsonAsync(ctx.Response, 200, new
+                {
+                    ok = true,
+                    scene = new
+                    {
+                        id = saved.Id,
+                        name = saved.Name,
+                        screenCount = saved.WallpapersByDevice.Count
+                    }
+                });
+                return;
+            }
+
+            if (method == "POST" && path.StartsWith("/api/scenes/apply/", StringComparison.OrdinalIgnoreCase))
+            {
+                string key = Uri.UnescapeDataString(path["/api/scenes/apply/".Length..]);
+                var res = await _wallpaperService.ApplySceneAsync(key, ct);
+                if (res.Count == 0)
+                {
+                    bool exists = _wallpaperService.Config.Scenes.Any(sc =>
+                        string.Equals(sc.Id, key, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(sc.Name, key, StringComparison.OrdinalIgnoreCase));
+                    if (!exists)
+                    {
+                        await WriteJsonAsync(ctx.Response, 404, new
+                        {
+                            ok = false,
+                            error = Loc.T($"Scene '{key}' not found.", $"Scène '{key}' introuvable.")
+                        });
+                        return;
+                    }
+                }
+
+                await WriteJsonAsync(ctx.Response, 200, new { ok = true, scene = key, applied = res });
                 return;
             }
 
@@ -207,16 +307,20 @@ public sealed class LocalApiServer : IDisposable
             if (method == "POST" && path.StartsWith("/api/wallpaper/safe/", StringComparison.OrdinalIgnoreCase))
             {
                 string idStr = path["/api/wallpaper/safe/".Length..];
-                if (!int.TryParse(idStr, out int screenId) || _wallpaperService.GetMonitor(screenId) is null)
+                if (!TryResolveScreen(idStr, out int screenId))
                 {
-                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = $"Écran '{idStr}' introuvable." });
+                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = ScreenNotFoundMessage(idStr) });
                     return;
                 }
 
                 string? applied = await _wallpaperService.ApplySafeModeScreenAsync(screenId, ct);
                 if (applied is null)
                 {
-                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = $"Aucun fond SFW configuré pour Écran {screenId}." });
+                    await WriteJsonAsync(ctx.Response, 404, new
+                    {
+                        ok = false,
+                        error = Loc.T($"No SFW wallpaper configured for Screen {screenId}.", $"Aucun fond SFW configuré pour Écran {screenId}.")
+                    });
                     return;
                 }
 
@@ -224,12 +328,29 @@ public sealed class LocalApiServer : IDisposable
                 return;
             }
 
+            if (method == "POST" && path.StartsWith("/api/wallpaper/lock/", StringComparison.OrdinalIgnoreCase))
+            {
+                string idStr = path["/api/wallpaper/lock/".Length..];
+                if (!TryResolveScreen(idStr, out int screenId))
+                {
+                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = ScreenNotFoundMessage(idStr) });
+                    return;
+                }
+
+                bool isLocked = bool.TryParse(ctx.Request.QueryString["locked"], out bool explicitLock)
+                    ? _wallpaperService.SetScreenLock(screenId, explicitLock)
+                    : _wallpaperService.ToggleScreenLock(screenId);
+
+                await WriteJsonAsync(ctx.Response, 200, new { ok = true, screen = screenId, isLocked });
+                return;
+            }
+
             if (method == "POST" && path.StartsWith("/api/wallpaper/random/", StringComparison.OrdinalIgnoreCase))
             {
                 string idStr = path["/api/wallpaper/random/".Length..];
-                if (!int.TryParse(idStr, out int screenId) || _wallpaperService.GetMonitor(screenId) is null)
+                if (!TryResolveScreen(idStr, out int screenId))
                 {
-                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = $"Écran '{idStr}' introuvable." });
+                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = ScreenNotFoundMessage(idStr) });
                     return;
                 }
 
@@ -237,7 +358,7 @@ public sealed class LocalApiServer : IDisposable
                 string? applied = await _wallpaperService.RandomScreenAsync(screenId, folder, ct);
                 if (applied is null)
                 {
-                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = "Aucune image disponible." });
+                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = Loc.T("No image available.", "Aucune image disponible.") });
                     return;
                 }
 
@@ -248,16 +369,36 @@ public sealed class LocalApiServer : IDisposable
             if (method == "POST" && path.StartsWith("/api/wallpaper/prev/", StringComparison.OrdinalIgnoreCase))
             {
                 string idStr = path["/api/wallpaper/prev/".Length..];
-                if (!int.TryParse(idStr, out int screenId) || _wallpaperService.GetMonitor(screenId) is null)
+                if (!TryResolveScreen(idStr, out int screenId))
                 {
-                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = $"Écran '{idStr}' introuvable." });
+                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = ScreenNotFoundMessage(idStr) });
                     return;
                 }
 
                 string? applied = await _wallpaperService.PreviousWallpaperAsync(screenId, ct);
                 if (applied is null)
                 {
-                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = "Aucun fond d'écran précédent." });
+                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = Loc.T("No previous wallpaper.", "Aucun fond d'écran précédent.") });
+                    return;
+                }
+
+                await WriteJsonAsync(ctx.Response, 200, new { ok = true, screen = screenId, path = applied });
+                return;
+            }
+
+            if (method == "POST" && path.StartsWith("/api/wallpaper/next/", StringComparison.OrdinalIgnoreCase))
+            {
+                string idStr = path["/api/wallpaper/next/".Length..];
+                if (!TryResolveScreen(idStr, out int screenId))
+                {
+                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = ScreenNotFoundMessage(idStr) });
+                    return;
+                }
+
+                string? applied = await _wallpaperService.NextWallpaperAsync(screenId, ct);
+                if (applied is null)
+                {
+                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = Loc.T("No next wallpaper.", "Aucun fond d'écran suivant.") });
                     return;
                 }
 
@@ -267,12 +408,33 @@ public sealed class LocalApiServer : IDisposable
 
             if (method == "POST" && path == "/api/wallpaper/apply")
             {
-                using var reader = new StreamReader(ctx.Request.InputStream, ctx.Request.ContentEncoding);
-                string body = await reader.ReadToEndAsync(ct);
-                var req = JsonSerializer.Deserialize<ApplyRequest>(body, JsonOptions);
-                if (req is null || string.IsNullOrWhiteSpace(req.Path))
+                if (ctx.Request.ContentLength64 > MaxBodyBytes)
                 {
-                    await WriteJsonAsync(ctx.Response, 400, new { ok = false, error = "Requête invalide (screen, path requis)." });
+                    await WriteJsonAsync(ctx.Response, 413, new { ok = false, error = "Payload too large" });
+                    return;
+                }
+
+                string? body = await ReadBoundedBodyAsync(ctx.Request, MaxBodyBytes, ct);
+                if (body is null)
+                {
+                    await WriteJsonAsync(ctx.Response, 413, new { ok = false, error = "Payload too large" });
+                    return;
+                }
+
+                ApplyRequest? req;
+                try
+                {
+                    req = JsonSerializer.Deserialize<ApplyRequest>(body, JsonOptions);
+                }
+                catch (JsonException)
+                {
+                    await WriteJsonAsync(ctx.Response, 400, new { ok = false, error = "Invalid JSON" });
+                    return;
+                }
+
+                if (req is null || !IsValidLocalWallpaperPath(req.Path))
+                {
+                    await WriteJsonAsync(ctx.Response, 400, new { ok = false, error = "Invalid or unsupported image path" });
                     return;
                 }
 
@@ -307,7 +469,7 @@ public sealed class LocalApiServer : IDisposable
                 var target = _cursorWarpService.WarpNext();
                 if (target is null)
                 {
-                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = "Aucun écran détecté." });
+                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = Loc.T("No screen detected.", "Aucun écran détecté.") });
                     return;
                 }
                 await WriteJsonAsync(ctx.Response, 200, new { ok = true, screen = target.Index, displayName = target.DisplayName });
@@ -319,7 +481,7 @@ public sealed class LocalApiServer : IDisposable
                 var target = _cursorWarpService.WarpPrevious();
                 if (target is null)
                 {
-                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = "Aucun écran détecté." });
+                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = Loc.T("No screen detected.", "Aucun écran détecté.") });
                     return;
                 }
                 await WriteJsonAsync(ctx.Response, 200, new { ok = true, screen = target.Index, displayName = target.DisplayName });
@@ -331,20 +493,20 @@ public sealed class LocalApiServer : IDisposable
                 string idStr = path["/api/cursor/screen/".Length..];
                 if (!int.TryParse(idStr, out int screenId))
                 {
-                    await WriteJsonAsync(ctx.Response, 400, new { ok = false, error = "Identifiant d'écran invalide." });
+                    await WriteJsonAsync(ctx.Response, 400, new { ok = false, error = Loc.T("Invalid screen identifier.", "Identifiant d'écran invalide.") });
                     return;
                 }
                 var target = _cursorWarpService.WarpToScreen(screenId);
                 if (target is null)
                 {
-                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = $"Écran '{screenId}' introuvable." });
+                    await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = ScreenNotFoundMessage(idStr) });
                     return;
                 }
                 await WriteJsonAsync(ctx.Response, 200, new { ok = true, screen = target.Index, displayName = target.DisplayName });
                 return;
             }
 
-            await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = $"Route inconnue : {method} {path}" });
+            await WriteJsonAsync(ctx.Response, 404, new { ok = false, error = Loc.T($"Unknown route: {method} {path}", $"Route inconnue : {method} {path}") });
         }
         catch (Exception ex)
         {
@@ -358,18 +520,62 @@ public sealed class LocalApiServer : IDisposable
         }
     }
 
-    private static void AddCorsHeaders(HttpListenerResponse resp)
+    private bool TryResolveScreen(string idStr, out int screenId) =>
+        int.TryParse(idStr, out screenId) && _wallpaperService.GetMonitor(screenId) is not null;
+
+    private static string ScreenNotFoundMessage(string idStr) =>
+        Loc.T($"Screen '{idStr}' not found.", $"Écran '{idStr}' introuvable.");
+
+    private static bool IsValidToken(string? provided, string? expected)
     {
-        resp.Headers["Access-Control-Allow-Origin"] = "http://127.0.0.1";
-        resp.Headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
-        resp.Headers["Access-Control-Allow-Headers"] = "Content-Type";
+        if (string.IsNullOrEmpty(provided) || string.IsNullOrEmpty(expected))
+            return false;
+
+        byte[] providedBytes = Encoding.UTF8.GetBytes(provided);
+        byte[] expectedBytes = Encoding.UTF8.GetBytes(expected);
+        return providedBytes.Length == expectedBytes.Length &&
+               CryptographicOperations.FixedTimeEquals(providedBytes, expectedBytes);
+    }
+
+    private static async Task<string?> ReadBoundedBodyAsync(HttpListenerRequest request, int maxBytes, CancellationToken ct)
+    {
+        byte[] buffer = new byte[maxBytes + 1];
+        int totalRead = 0;
+        while (totalRead < buffer.Length)
+        {
+            int read = await request.InputStream.ReadAsync(buffer.AsMemory(totalRead, buffer.Length - totalRead), ct);
+            if (read == 0) break;
+            totalRead += read;
+        }
+
+        if (totalRead > maxBytes)
+            return null;
+
+        using var ms = new MemoryStream(buffer, 0, totalRead);
+        using var reader = new StreamReader(ms, request.ContentEncoding ?? Encoding.UTF8);
+        return await reader.ReadToEndAsync(ct);
+    }
+
+    private static bool IsValidLocalWallpaperPath(string? filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath))
+            return false;
+
+        if (filePath.StartsWith(@"\\", StringComparison.Ordinal) ||
+            filePath.StartsWith("//", StringComparison.Ordinal) ||
+            !Path.IsPathFullyQualified(filePath) ||
+            (Uri.TryCreate(filePath, UriKind.Absolute, out var uri) && uri.IsUnc))
+        {
+            return false;
+        }
+
+        return ImageProcessingService.IsSupportedImage(filePath);
     }
 
     private static async Task WriteJsonAsync(HttpListenerResponse resp, int statusCode, object payload)
     {
         resp.StatusCode = statusCode;
         resp.ContentType = "application/json; charset=utf-8";
-        AddCorsHeaders(resp);
         byte[] bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload, JsonOptions));
         resp.ContentLength64 = bytes.Length;
         await resp.OutputStream.WriteAsync(bytes);

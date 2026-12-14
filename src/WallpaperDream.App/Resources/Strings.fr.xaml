@@ -16,6 +16,8 @@
     <sys:String x:Key="S_Top_PickImage">🖼️ Choisir une image</sys:String>
     <sys:String x:Key="S_Top_TimerPause">⏸ Pause Minuterie</sys:String>
     <sys:String x:Key="S_Top_DetectScreens">🔄 Détecter écrans</sys:String>
+    <sys:String x:Key="S_Top_IdentifyScreens">🖥️ Identifier</sys:String>
+    <sys:String x:Key="S_Top_IdentifyScreensTip">Afficher le numéro de chaque écran à l'écran</sys:String>
     <sys:String x:Key="S_Top_Feedback">💬 Avis</sys:String>
     <sys:String x:Key="S_Top_Feedback_Tooltip">Partager ce que tu aimes, n'aimes pas ou aimerais dans Wallpaper Dream</sys:String>
     <sys:String x:Key="S_Top_About_Tooltip">À propos de Wallpaper Dream (version, fonctionnement &amp; lien Ko-fi)</sys:String>
@@ -56,6 +58,7 @@
     <sys:String x:Key="S_Screen_QuickActions">Actions rapides sur cet écran</sys:String>
     <sys:String x:Key="S_Screen_RandActive">🎲 Aléatoire (Actif)</sys:String>
     <sys:String x:Key="S_Screen_Prev">⏮ Précédent</sys:String>
+    <sys:String x:Key="S_Screen_Next">⏭ Suivant</sys:String>
     <sys:String x:Key="S_Screen_FolderA">🎲 Dossier A</sys:String>
     <sys:String x:Key="S_Screen_FolderB">🎲 Dossier B</sys:String>
     <sys:String x:Key="S_Screen_ChooseImg">🖼️ Choisir image</sys:String>
@@ -66,6 +69,7 @@
     <sys:String x:Key="S_Screen_ChooseSafeTip">Choisir le fond SFW de base pour cet écran</sys:String>
     <sys:String x:Key="S_Screen_CursorNext">🔁 Curseur suivant</sys:String>
     <sys:String x:Key="S_Screen_CursorPrev">⏮ Curseur précédent</sys:String>
+    <sys:String x:Key="S_Screen_OpenExplorerTip">Ouvrir dans l'Explorateur</sys:String>
     <sys:String x:Key="S_Folders_Title">Dossiers sources de l'écran</sys:String>
     <sys:String x:Key="S_Folders_Subtitle">Ajoute autant de dossiers que tu veux (Jour, Nuit, Favoris). Clique sur « 🖼️ Images » pour choisir un fond dans un dossier.</sys:String>
     <sys:String x:Key="S_Folders_AddBtn">＋ Ajouter un dossier</sys:String>
@@ -75,6 +79,7 @@
     <sys:String x:Key="S_Folder_ImagesTip">Ouvrir le sélecteur visuel sur ce dossier</sys:String>
     <sys:String x:Key="S_Folder_SetActive">Activer</sys:String>
     <sys:String x:Key="S_Folder_Rename">Renommer</sys:String>
+    <sys:String x:Key="S_Folder_OpenExplorerTip">Ouvrir le dossier dans l'Explorateur</sys:String>
 
     <!-- Onglet 2 : Raccourcis & Curseur -->
     <sys:String x:Key="S_Cursor_Title">Téléportation du curseur</sys:String>
@@ -100,11 +105,24 @@
     <sys:String x:Key="S_Api_CopyWallctl">Copier wallctl</sys:String>
     <sys:String x:Key="S_Api_CopyUrl">Copier URL</sys:String>
     <sys:String x:Key="S_Api_TestBtn">Tester</sys:String>
+    <sys:String x:Key="S_Api_SearchLabel">Filtrer :</sys:String>
+    <sys:String x:Key="S_Api_SearchClear">Effacer</sys:String>
+    <sys:String x:Key="S_Api_TokenNote">Sécurité locale : l'API HTTP exige un jeton par session lu dans runtime.json (wallctl.exe le gère automatiquement).</sys:String>
 
     <!-- Onglet 4 : Paramètres -->
     <sys:String x:Key="S_Settings_LangTitle">Langue / Language</sys:String>
     <sys:String x:Key="S_Settings_LangLabel">Langue de l'interface :</sys:String>
     <sys:String x:Key="S_Settings_LangHint">S'applique immédiatement sans redémarrer.</sys:String>
+    <sys:String x:Key="S_Settings_PreviewTitle">Taille &amp; affichage des aperçus d'écrans</sys:String>
+    <sys:String x:Key="S_Settings_PreviewModeLabel">Style d'aperçu :</sys:String>
+    <sys:String x:Key="S_Settings_PreviewCards">Grandes cartes d'aperçu (recommandé)</sys:String>
+    <sys:String x:Key="S_Settings_PreviewMap">Schéma physique des écrans</sys:String>
+    <sys:String x:Key="S_Settings_PreviewSizeLabel">Hauteur des aperçus :</sys:String>
+    <sys:String x:Key="S_Settings_SizeCompact">Compact</sys:String>
+    <sys:String x:Key="S_Settings_SizeMedium">Moyen</sys:String>
+    <sys:String x:Key="S_Settings_SizeLarge">Grand</sys:String>
+    <sys:String x:Key="S_Settings_SizeXL">Très grand</sys:String>
+    <sys:String x:Key="S_Settings_PreviewHint">Astuce : tu peux aussi glisser la barre juste sous les aperçus des écrans pour changer leur taille en direct.</sys:String>
     <sys:String x:Key="S_Settings_WinTitle">Comportement Windows &amp; Minuterie</sys:String>
     <sys:String x:Key="S_Settings_StartWin">Lancer automatiquement au démarrage de Windows (silencieux dans la zone de notification --minimized)</sys:String>
     <sys:String x:Key="S_Settings_KeepPicker">Garder le Sélecteur Visuel ouvert après un clic sur une miniature</sys:String>
@@ -119,6 +137,13 @@
     <sys:String x:Key="S_Settings_SafePauseTimer">Mettre la minuterie automatique en pause quand le Mode SFW est activé</sys:String>
     <sys:String x:Key="S_Settings_CaptureSafe">📸 Capturer fonds actuels</sys:String>
     <sys:String x:Key="S_Settings_ApplySafeNow">🛡️ Basculer Mode SFW maintenant</sys:String>
+    <sys:String x:Key="S_Settings_ScenesTitle">Scènes multi-écrans</sys:String>
+    <sys:String x:Key="S_Settings_ScenesDesc">Sauvegarde tes fonds d'écran actuels en scène nommée et rappelle-la en un clic (UI, Tray, Raccourci, Stream Deck).</sys:String>
+    <sys:String x:Key="S_Settings_ScenesSaveCurrent">📸 Sauver l'état actuel</sys:String>
+    <sys:String x:Key="S_Settings_ScenesApply">▶ Appliquer</sys:String>
+    <sys:String x:Key="S_Settings_ScenesUpdate">📸 Mettre à jour</sys:String>
+    <sys:String x:Key="S_Settings_ScenesRename">Renommer</sys:String>
+    <sys:String x:Key="S_Settings_ScenesEmpty">Aucune scène enregistrée.</sys:String>
     <sys:String x:Key="S_Settings_StorageTitle">Stockage portable &amp; Cache</sys:String>
     <sys:String x:Key="S_Settings_OpenData">📂 Ouvrir le dossier des données</sys:String>
     <sys:String x:Key="S_Settings_ClearCache">🧹 Vider le cache (miniatures &amp; rendus)</sys:String>
@@ -133,7 +158,13 @@
     <sys:String x:Key="S_Picker_BrowseOther">📂 Parcourir un autre dossier...</sys:String>
     <sys:String x:Key="S_Picker_RandHere">🎲 Aléatoire (cet écran)</sys:String>
     <sys:String x:Key="S_Picker_PrevHere">⏮ Fond précédent</sys:String>
+    <sys:String x:Key="S_Picker_NextHere">⏭ Suivant</sys:String>
     <sys:String x:Key="S_Picker_Search">Recherche :</sys:String>
+    <sys:String x:Key="S_Picker_OrientFilter">Orientation :</sys:String>
+    <sys:String x:Key="S_Picker_OrientAll">Toutes</sys:String>
+    <sys:String x:Key="S_Picker_OrientMatch">Adaptées à l'écran</sys:String>
+    <sys:String x:Key="S_Picker_OrientLandscape">Paysage</sys:String>
+    <sys:String x:Key="S_Picker_OrientPortrait">Portrait</sys:String>
     <sys:String x:Key="S_Picker_Sort">Tri :</sys:String>
     <sys:String x:Key="S_Picker_SortDate">Plus récentes d'abord</sys:String>
     <sys:String x:Key="S_Picker_SortName">Nom (A → Z)</sys:String>
@@ -141,6 +172,9 @@
     <sys:String x:Key="S_Picker_Size">Taille :</sys:String>
     <sys:String x:Key="S_Picker_KeepOpen">Garder ouvert après clic</sys:String>
     <sys:String x:Key="S_Picker_ZoomTip">Agrandir / zoomer l'image (ou clic molette)</sys:String>
+    <sys:String x:Key="S_Picker_BadgeActive">ACTIF</sys:String>
+    <sys:String x:Key="S_Picker_BadgeSfw">SFW</sys:String>
+    <sys:String x:Key="S_Picker_SafeBannerDefault">Mode SFW : clique sur une image pour la définir comme fond de base.</sys:String>
     <sys:String x:Key="S_Picker_StatusDefault">Clic gauche : appliquer immédiatement • Clic droit : options • Échap : fermer</sys:String>
 
     <!-- ImagePreviewWindow -->

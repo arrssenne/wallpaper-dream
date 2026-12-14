@@ -23,6 +23,10 @@ public static class WindowInterop
     private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
     [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
     [DllImport("user32.dll")]
@@ -57,7 +61,10 @@ public static class WindowInterop
     {
         if (hwnd == IntPtr.Zero) return;
 
-        ShowWindow(hwnd, SwRestore);
+        if (IsIconic(hwnd))
+        {
+            ShowWindow(hwnd, SwRestore);
+        }
         IntPtr fg = GetForegroundWindow();
         if (fg != IntPtr.Zero && fg != hwnd)
         {

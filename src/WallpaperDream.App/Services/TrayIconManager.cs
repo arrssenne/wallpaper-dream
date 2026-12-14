@@ -27,6 +27,7 @@ public sealed class TrayIconManager : IDisposable
     private readonly Action _onOpenPicker;
     private readonly Action? _onOpenAbout;
     private readonly Action? _onOpenFeedback;
+    private readonly Action? _onIdentifyScreens;
     private readonly Action _onExit;
     private readonly NotifyIcon _notifyIcon;
     private readonly ContextMenuStrip _menu;
@@ -38,7 +39,8 @@ public sealed class TrayIconManager : IDisposable
         Action onOpenPicker,
         Action onExit,
         Action? onOpenAbout = null,
-        Action? onOpenFeedback = null)
+        Action? onOpenFeedback = null,
+        Action? onIdentifyScreens = null)
     {
         _wallpaperService = wallpaperService;
         _cursorWarpService = cursorWarpService;
@@ -47,6 +49,7 @@ public sealed class TrayIconManager : IDisposable
         _onExit = onExit;
         _onOpenAbout = onOpenAbout;
         _onOpenFeedback = onOpenFeedback;
+        _onIdentifyScreens = onIdentifyScreens;
 
         _menu = new ContextMenuStrip
         {
@@ -86,10 +89,28 @@ public sealed class TrayIconManager : IDisposable
             : Loc.T("SFW Mode (base wallpapers)", "Mode SFW (fonds de base)");
         _menu.Items.Add(CreateItem(sfwLabel, () => _ = _wallpaperService.ToggleSafeModeAsync()));
 
+        if (_wallpaperService.Config.Scenes.Count > 0)
+        {
+            var scenesSub = new ToolStripMenuItem(Loc.T("Scenes", "Scènes"))
+            {
+                ForeColor = Color.FromArgb(244, 241, 250)
+            };
+            foreach (var scene in _wallpaperService.Config.Scenes)
+            {
+                string scId = scene.Id;
+                string label = string.IsNullOrWhiteSpace(scene.Name) ? scId : scene.Name;
+                scenesSub.DropDownItems.Add(CreateItem(label, () => _ = _wallpaperService.ApplySceneAsync(scId)));
+            }
+            _menu.Items.Add(scenesSub);
+        }
+
         foreach (var mon in _wallpaperService.Monitors)
         {
             int idx = mon.Index;
-            var sub = new ToolStripMenuItem(Loc.T($"Screen {idx} ({mon.Width}×{mon.Height})", $"Écran {idx} ({mon.Width}×{mon.Height})"))
+            string monTitle = mon.IsLocked
+                ? Loc.T($"🔒 Screen {idx} ({mon.Width}×{mon.Height})", $"🔒 Écran {idx} ({mon.Width}×{mon.Height})")
+                : Loc.T($"Screen {idx} ({mon.Width}×{mon.Height})", $"Écran {idx} ({mon.Width}×{mon.Height})");
+            var sub = new ToolStripMenuItem(monTitle)
             {
                 ForeColor = Color.FromArgb(244, 241, 250)
             };
@@ -106,6 +127,12 @@ public sealed class TrayIconManager : IDisposable
                 }
             }
             sub.DropDownItems.Add(CreateItem(Loc.T("Previous wallpaper", "Fond précédent"), () => _ = _wallpaperService.PreviousWallpaperAsync(idx)));
+            sub.DropDownItems.Add(CreateItem(Loc.T("Next wallpaper", "Fond suivant"), () => _ = _wallpaperService.NextWallpaperAsync(idx)));
+            sub.DropDownItems.Add(CreateItem(
+                mon.IsLocked
+                    ? Loc.T("Unlock screen", "Déverrouiller l'écran")
+                    : Loc.T("Lock screen (pin wallpaper)", "Verrouiller l'écran (épingler le fond)"),
+                () => _wallpaperService.ToggleScreenLock(idx)));
             sub.DropDownItems.Add(CreateItem(Loc.T("SFW wallpaper (this screen)", "Fond SFW (cet écran)"), () => _ = _wallpaperService.ApplySafeModeScreenAsync(idx)));
             sub.DropDownItems.Add(CreateItem(Loc.T("Teleport cursor here", "Téléporter le curseur ici"), () => _cursorWarpService.WarpToScreen(idx)));
             _menu.Items.Add(sub);
@@ -118,6 +145,11 @@ public sealed class TrayIconManager : IDisposable
             ? Loc.T("Resume Timer", "Reprendre la minuterie")
             : Loc.T("Pause Timer", "Mettre la minuterie en pause");
         _menu.Items.Add(CreateItem(pauseText, () => _wallpaperService.ToggleTimerPause()));
+
+        if (_onIdentifyScreens is not null)
+        {
+            _menu.Items.Add(CreateItem(Loc.T("Identify screens (1 / 2 / 3)", "Identifier les écrans (1 / 2 / 3)"), _onIdentifyScreens));
+        }
 
         _menu.Items.Add(new ToolStripSeparator());
         if (_onOpenFeedback is not null)

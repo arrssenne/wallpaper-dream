@@ -113,7 +113,7 @@ public partial class ImagePreviewWindow : Window
 
         if (!File.Exists(path))
         {
-            LoadingText.Text = "Fichier introuvable.";
+            LoadingText.Text = Loc.T("File not found.", "Fichier introuvable.");
             return;
         }
 
@@ -149,7 +149,8 @@ public partial class ImagePreviewWindow : Window
             LoadingText.Visibility = Visibility.Collapsed;
 
             string counter = _paths.Count > 1 ? $" ({_currentIndex + 1}/{_paths.Count})" : string.Empty;
-            FileInfoText.Text = $"{_naturalWidth}×{_naturalHeight} px • {sizeMb:F2} Mo{counter} • {path}";
+            string unit = Loc.T("MB", "Mo");
+            FileInfoText.Text = $"{_naturalWidth}×{_naturalHeight} px • {sizeMb:F2} {unit}{counter} • {path}";
 
             _fitMode = true;
             ApplyZoomLayout();
@@ -161,7 +162,9 @@ public partial class ImagePreviewWindow : Window
         {
             if (!ct.IsCancellationRequested)
             {
-                LoadingText.Text = $"Impossible d'afficher l'image : {ex.Message}";
+                LoadingText.Text = Loc.T(
+                    $"Unable to display image: {ex.Message}",
+                    $"Impossible d'afficher l'image : {ex.Message}");
             }
         }
     }

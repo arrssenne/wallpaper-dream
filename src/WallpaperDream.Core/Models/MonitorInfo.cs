@@ -13,6 +13,7 @@ public sealed class MonitorInfo
     public int Width { get; set; }
     public int Height { get; set; }
     public bool IsPrimary { get; set; }
+    public bool IsLocked { get; set; }
 
     public OrientationKind Orientation =>
         Width > Height ? OrientationKind.Landscape :

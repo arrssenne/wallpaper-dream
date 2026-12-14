@@ -100,9 +100,10 @@ public sealed class WallpaperAndWatcherTests : IDisposable
         var completed = await Task.WhenAny(tcs.Task, Task.Delay(5000));
         Assert.Equal(tcs.Task, completed);
 
-        string? thumb = await imgSvc.GetOrCreateThumbnailAsync(newFile, 320);
+        string? thumb = await imgSvc.GetOrCreateThumbnailAsync(newFile, 640);
         Assert.NotNull(thumb);
         Assert.True(File.Exists(thumb));
+        Assert.StartsWith(paths.ThumbnailsDirectory, thumb, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -234,5 +235,170 @@ public sealed class WallpaperAndWatcherTests : IDisposable
         Assert.False(wpSvc.IsTimerPaused);
         Assert.Equal(orig1, wpSvc.GetMonitor(1)!.CurrentWallpaperPath);
         Assert.Equal(orig2, wpSvc.GetMonitor(2)!.CurrentWallpaperPath);
+    }
+
+    [Fact]
+    public async Task ToggleScreenLock_SkipsLockedMonitorDuringRandomAll_WhileUpdatingUnlockedMonitors()
+    {
+        string folder1 = Path.Combine(_tempDir, "LockF1");
+        string folder2 = Path.Combine(_tempDir, "LockF2");
+        string img1A = Path.Combine(folder1, "s1_a.png");
+        string img1B = Path.Combine(folder1, "s1_b.png");
+        string img2A = Path.Combine(folder2, "s2_a.png");
+        string img2B = Path.Combine(folder2, "s2_b.png");
+        await CreateImageAsync(img1A, 1920, 1080);
+        await CreateImageAsync(img1B, 1920, 1080);
+        await CreateImageAsync(img2A, 1920, 1080);
+        await CreateImageAsync(img2B, 1920, 1080);
+
+        var paths = new AppPaths(Path.Combine(_tempDir, "lock_data"));
+        var cfgSvc = new ConfigService(paths);
+        var imgSvc = new ImageProcessingService(paths);
+        using var watcher = new FolderWatcherService(imgSvc);
+        var backend = new FakeDesktopWallpaperBackend();
+        using var wpSvc = new WallpaperService(backend, cfgSvc, imgSvc, watcher);
+
+        wpSvc.GetProfile(1)!.Folders.Add(new WallpaperFolderConfig { Id = "f1", Name = "F1", Path = folder1 });
+        wpSvc.GetProfile(2)!.Folders.Add(new WallpaperFolderConfig { Id = "f2", Name = "F2", Path = folder2 });
+        wpSvc.SaveConfig();
+
+        await wpSvc.ApplyWallpaperAsync(1, img1A);
+        await wpSvc.ApplyWallpaperAsync(2, img2A);
+
+        // Lock monitor 1
+        bool locked = wpSvc.ToggleScreenLock(1);
+        Assert.True(locked);
+        Assert.True(wpSvc.GetMonitor(1)!.IsLocked);
+        Assert.True(wpSvc.GetProfile(1)!.IsLocked);
+
+        var res1 = await wpSvc.RandomAllAsync();
+        Assert.Null(res1[1]);
+        Assert.Equal(img1A, wpSvc.GetMonitor(1)!.CurrentWallpaperPath);
+        Assert.Equal(img2B, res1[2]);
+        Assert.Equal(img2B, wpSvc.GetMonitor(2)!.CurrentWallpaperPath);
+
+        // Manual SFW / explicit change still allowed while locked, then unlock restores RandomAll participation
+        bool unlocked = wpSvc.ToggleScreenLock(1);
+        Assert.False(unlocked);
+        Assert.False(wpSvc.GetMonitor(1)!.IsLocked);
+
+        var res2 = await wpSvc.RandomAllAsync();
+        Assert.Equal(img1B, res2[1]);
+        Assert.Equal(img1B, wpSvc.GetMonitor(1)!.CurrentWallpaperPath);
+    }
+
+    [Fact]
+    public async Task NextWallpaperAsync_AdvancesForwardAfterPreviousWallpaper()
+    {
+        string img1 = Path.Combine(_tempDir, "nav1.png");
+        string img2 = Path.Combine(_tempDir, "nav2.png");
+        string img3 = Path.Combine(_tempDir, "nav3.png");
+        await CreateImageAsync(img1, 1920, 1080);
+        await CreateImageAsync(img2, 1920, 1080);
+        await CreateImageAsync(img3, 1920, 1080);
+
+        var paths = new AppPaths(Path.Combine(_tempDir, "nav_data"));
+        var cfgSvc = new ConfigService(paths);
+        var imgSvc = new ImageProcessingService(paths);
+        using var watcher = new FolderWatcherService(imgSvc);
+        var backend = new FakeDesktopWallpaperBackend();
+        using var svc = new WallpaperService(backend, cfgSvc, imgSvc, watcher);
+
+        await svc.ApplyWallpaperAsync(1, img1);
+        await svc.ApplyWallpaperAsync(1, img2);
+        await svc.ApplyWallpaperAsync(1, img3);
+        Assert.Equal(img3, svc.GetMonitor(1)!.CurrentWallpaperPath);
+
+        string? prev1 = await svc.PreviousWallpaperAsync(1);
+        Assert.Equal(img2, prev1);
+        Assert.Equal(img2, svc.GetMonitor(1)!.CurrentWallpaperPath);
+
+        string? prev2 = await svc.PreviousWallpaperAsync(1);
+        Assert.Equal(img1, prev2);
+        Assert.Equal(img1, svc.GetMonitor(1)!.CurrentWallpaperPath);
+
+        string? next1 = await svc.NextWallpaperAsync(1);
+        Assert.Equal(img2, next1);
+        Assert.Equal(img2, svc.GetMonitor(1)!.CurrentWallpaperPath);
+
+        string? next2 = await svc.NextWallpaperAsync(1);
+        Assert.Equal(img3, next2);
+        Assert.Equal(img3, svc.GetMonitor(1)!.CurrentWallpaperPath);
+    }
+
+    [Fact]
+    public async Task ResolveFolders_SupportsFolderCAndBeyond()
+    {
+        string folderA = Path.Combine(_tempDir, "FolderA");
+        string folderB = Path.Combine(_tempDir, "FolderB");
+        string folderC = Path.Combine(_tempDir, "FolderC");
+        string imgA = Path.Combine(folderA, "a1.png");
+        string imgB = Path.Combine(folderB, "b1.png");
+        string imgC = Path.Combine(folderC, "c1.png");
+        await CreateImageAsync(imgA, 1920, 1080);
+        await CreateImageAsync(imgB, 1920, 1080);
+        await CreateImageAsync(imgC, 1920, 1080);
+
+        var paths = new AppPaths(Path.Combine(_tempDir, "folders_c_data"));
+        var cfgSvc = new ConfigService(paths);
+        var imgSvc = new ImageProcessingService(paths);
+        using var watcher = new FolderWatcherService(imgSvc);
+        var backend = new FakeDesktopWallpaperBackend();
+        using var svc = new WallpaperService(backend, cfgSvc, imgSvc, watcher);
+
+        var prof1 = svc.GetProfile(1)!;
+        prof1.Folders.Add(new WallpaperFolderConfig { Id = "fA", Name = "A", Path = folderA });
+        prof1.Folders.Add(new WallpaperFolderConfig { Id = "fB", Name = "B", Path = folderB });
+        prof1.Folders.Add(new WallpaperFolderConfig { Id = "fC", Name = "C", Path = folderC });
+        svc.SaveConfig();
+
+        var imgsC = svc.GetScreenImages(1, "C");
+        Assert.Single(imgsC);
+
+        string? picked = await svc.RandomScreenAsync(1, "C");
+        Assert.Equal(imgC, picked);
+        Assert.Equal(imgC, svc.GetMonitor(1)!.CurrentWallpaperPath);
+    }
+
+    [Fact]
+    public async Task Scenes_SaveApplyRenameAndDelete_WorksEndToEnd()
+    {
+        string wp1A = Path.Combine(_tempDir, "scene_1a.png");
+        string wp2A = Path.Combine(_tempDir, "scene_2a.png");
+        string wp1B = Path.Combine(_tempDir, "scene_1b.png");
+        string wp2B = Path.Combine(_tempDir, "scene_2b.png");
+        await CreateImageAsync(wp1A, 1920, 1080);
+        await CreateImageAsync(wp2A, 1920, 1080);
+        await CreateImageAsync(wp1B, 1920, 1080);
+        await CreateImageAsync(wp2B, 1920, 1080);
+
+        var paths = new AppPaths(Path.Combine(_tempDir, "scenes_data"));
+        var cfgSvc = new ConfigService(paths);
+        var imgSvc = new ImageProcessingService(paths);
+        using var watcher = new FolderWatcherService(imgSvc);
+        var backend = new FakeDesktopWallpaperBackend();
+        using var svc = new WallpaperService(backend, cfgSvc, imgSvc, watcher);
+
+        await svc.ApplyWallpaperAsync(1, wp1A);
+        await svc.ApplyWallpaperAsync(2, wp2A);
+
+        var scene = svc.SaveCurrentAsScene("Work");
+        Assert.NotNull(scene);
+        Assert.Equal("Work", scene.Name);
+
+        await svc.ApplyWallpaperAsync(1, wp1B);
+        await svc.ApplyWallpaperAsync(2, wp2B);
+        Assert.Equal(wp1B, svc.GetMonitor(1)!.CurrentWallpaperPath);
+        Assert.Equal(wp2B, svc.GetMonitor(2)!.CurrentWallpaperPath);
+
+        await svc.ApplySceneAsync("Work");
+        Assert.Equal(wp1A, svc.GetMonitor(1)!.CurrentWallpaperPath);
+        Assert.Equal(wp2A, svc.GetMonitor(2)!.CurrentWallpaperPath);
+
+        svc.RenameScene(scene.Id, "Studio");
+        Assert.Equal("Studio", scene.Name);
+
+        svc.DeleteScene(scene.Id);
+        Assert.DoesNotContain(svc.Config.Scenes, s => s.Id == scene.Id);
     }
 }

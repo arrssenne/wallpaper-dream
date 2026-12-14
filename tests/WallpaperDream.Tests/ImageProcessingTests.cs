@@ -218,4 +218,57 @@ public sealed class ImageProcessingTests : IDisposable
             $"Expected bright ambient blur green > 80 in trimmed Fill band, got R={topBand.R}, G={topBand.G}, B={topBand.B}");
         Assert.True(center.G > 150, $"Expected emerald center preserved, got G={center.G}");
     }
+
+    [Fact]
+    public async Task PrepareWallpaperForMonitorAsync_ConcurrentSameResolutionMonitors_DoesNotCollideOnTempFiles()
+    {
+        Directory.CreateDirectory(_tempDir);
+        var paths = new AppPaths(Path.Combine(_tempDir, "concurrent_data"));
+        var imgSvc = new ImageProcessingService(paths);
+
+        string srcPath = Path.Combine(_tempDir, "concurrent_src.png");
+        using (var img = new Image<Rgba32>(1600, 900, new Rgba32(139, 92, 246)))
+        {
+            await img.SaveAsPngAsync(srcPath);
+        }
+
+        var mon1 = new MonitorInfo { Index = 1, DevicePath = "M1", Width = 1080, Height = 1920 };
+        var mon2 = new MonitorInfo { Index = 2, DevicePath = "M2", Width = 1080, Height = 1920 };
+
+        string[] results = await Task.WhenAll(
+            imgSvc.PrepareWallpaperForMonitorAsync(srcPath, mon1, FitMode.Fit, "#0D0B14", forcePreRender: true, ambientBlurFill: true),
+            imgSvc.PrepareWallpaperForMonitorAsync(srcPath, mon2, FitMode.Fit, "#0D0B14", forcePreRender: true, ambientBlurFill: true));
+
+        Assert.Equal(2, results.Length);
+        Assert.Equal(results[0], results[1]);
+        Assert.True(File.Exists(results[0]));
+        Assert.Equal((1080, 1920), ImageProcessingService.TryIdentifyDimensions(results[0]));
+    }
+
+    [Fact]
+    public async Task TryIdentifyDimensionsCached_ReturnsDimensionsAndInvalidatesOnChange()
+    {
+        Directory.CreateDirectory(_tempDir);
+        string srcPath = Path.Combine(_tempDir, "dims_cached.png");
+        using (var img = new Image<Rgba32>(800, 600, new Rgba32(16, 185, 129)))
+        {
+            await img.SaveAsPngAsync(srcPath);
+        }
+
+        var fi = new FileInfo(srcPath);
+        var first = ImageProcessingService.TryIdentifyDimensionsCached(srcPath, fi.LastWriteTimeUtc.Ticks, fi.Length);
+        Assert.Equal((800, 600), first);
+
+        var second = ImageProcessingService.TryIdentifyDimensionsCached(srcPath, fi.LastWriteTimeUtc.Ticks, fi.Length);
+        Assert.Equal((800, 600), second);
+
+        using (var img2 = new Image<Rgba32>(1200, 900, new Rgba32(139, 92, 246)))
+        {
+            await img2.SaveAsPngAsync(srcPath);
+        }
+
+        fi.Refresh();
+        var updated = ImageProcessingService.TryIdentifyDimensionsCached(srcPath, fi.LastWriteTimeUtc.Ticks + 1, fi.Length);
+        Assert.Equal((1200, 900), updated);
+    }
 }

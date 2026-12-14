@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -11,6 +12,7 @@ using Brushes = System.Windows.Media.Brushes;
 using Color = System.Windows.Media.Color;
 using Cursors = System.Windows.Input.Cursors;
 using Image = System.Windows.Controls.Image;
+using Orientation = System.Windows.Controls.Orientation;
 
 namespace WallpaperDream.App.Controls;
 
@@ -19,9 +21,23 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
     private IReadOnlyList<MonitorInfo> _monitors = [];
     private ImageProcessingService? _imageService;
     private int _selectedIndex = 1;
+    private bool _useCardLayout = true;
     private CancellationTokenSource? _renderCts;
+    private readonly Dictionary<int, (Border Card, Border Badge)> _visualsByMonitor = new();
 
     public event Action<int>? MonitorSelected;
+    public event Action<int>? MonitorLockToggled;
+
+    public bool UseCardLayout
+    {
+        get => _useCardLayout;
+        set
+        {
+            if (_useCardLayout == value) return;
+            _useCardLayout = value;
+            RenderMap();
+        }
+    }
 
     public int SelectedIndex
     {
@@ -29,7 +45,14 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
         set
         {
             _selectedIndex = value;
-            RenderMap();
+            if (_visualsByMonitor.Count > 0)
+            {
+                UpdateSelectionVisuals();
+            }
+            else
+            {
+                RenderMap();
+            }
         }
     }
 
@@ -38,27 +61,245 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
         InitializeComponent();
     }
 
-    public void UpdateMonitors(IReadOnlyList<MonitorInfo> monitors, int selectedIndex, ImageProcessingService? imageService)
+    public void UpdateMonitors(
+        IReadOnlyList<MonitorInfo> monitors,
+        int selectedIndex,
+        ImageProcessingService? imageService,
+        bool? useCardLayout = null)
     {
         _monitors = monitors;
         _selectedIndex = selectedIndex;
         _imageService = imageService;
+        if (useCardLayout.HasValue)
+        {
+            _useCardLayout = useCardLayout.Value;
+        }
         RenderMap();
     }
 
     private void MapCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        RenderMap();
+        if (!_useCardLayout)
+        {
+            RenderPhysicalMap();
+        }
     }
 
     private void RenderMap()
+    {
+        if (_useCardLayout)
+        {
+            CardsHost.Visibility = Visibility.Visible;
+            MapCanvas.Visibility = Visibility.Collapsed;
+            RenderCardsLayout();
+        }
+        else
+        {
+            CardsHost.Visibility = Visibility.Collapsed;
+            MapCanvas.Visibility = Visibility.Visible;
+            RenderPhysicalMap();
+        }
+    }
+
+    private void RenderCardsLayout()
     {
         _renderCts?.Cancel();
         _renderCts?.Dispose();
         _renderCts = new CancellationTokenSource();
         var ct = _renderCts.Token;
 
+        CardsHost.Children.Clear();
         MapCanvas.Children.Clear();
+        _visualsByMonitor.Clear();
+        if (_monitors.Count == 0) return;
+
+        var selectedBorderBrush = (Brush)FindResource("EmeraldBrush");
+        var normalBorderBrush = (Brush)FindResource("VioletBrush");
+        var cardBg = (Brush)FindResource("BgCardBrush");
+        var badgeViolet = (Brush)FindResource("VioletDarkBrush");
+        var badgeEmerald = (Brush)FindResource("EmeraldDarkBrush");
+        var mutedBrush = (Brush)FindResource("TextMutedBrush");
+        var headerBg = new SolidColorBrush(Color.FromRgb(24, 18, 39));
+        var imageBg = new SolidColorBrush(Color.FromRgb(9, 7, 15));
+
+        System.Windows.Controls.Panel container;
+        bool fixedCardWidth = _monitors.Count > 4;
+        if (fixedCardWidth)
+        {
+            container = new StackPanel { Orientation = Orientation.Horizontal };
+        }
+        else
+        {
+            container = new UniformGrid { Rows = 1, Columns = _monitors.Count };
+        }
+
+        foreach (var mon in _monitors)
+        {
+            bool isSelected = mon.Index == _selectedIndex;
+            int monIdx = mon.Index;
+
+            string? thumbSource = !string.IsNullOrWhiteSpace(mon.WindowsWallpaperPath) && File.Exists(mon.WindowsWallpaperPath)
+                ? mon.WindowsWallpaperPath
+                : mon.CurrentWallpaperPath;
+            string? zoomTarget = !string.IsNullOrWhiteSpace(mon.CurrentWallpaperPath) && File.Exists(mon.CurrentWallpaperPath)
+                ? mon.CurrentWallpaperPath
+                : thumbSource;
+
+            var cardGrid = new Grid();
+            cardGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            cardGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+            // Top bar above the image so badge, lock & loupe never obscure the wallpaper
+            var headerDock = new DockPanel { LastChildFill = true };
+            if (!string.IsNullOrWhiteSpace(zoomTarget) && File.Exists(zoomTarget))
+            {
+                string capturedZoom = zoomTarget;
+                var zoomBtn = new System.Windows.Controls.Button
+                {
+                    Content = "🔍",
+                    Width = 26,
+                    Height = 22,
+                    Padding = new Thickness(0),
+                    FontSize = 11,
+                    Margin = new Thickness(4, 0, 0, 0),
+                    Background = new SolidColorBrush(Color.FromArgb(200, 17, 14, 26)),
+                    BorderBrush = normalBorderBrush,
+                    ToolTip = Loc.T("Enlarge current wallpaper on this screen", "Agrandir le fond actuel de cet écran")
+                };
+                zoomBtn.Click += (_, ev) =>
+                {
+                    ev.Handled = true;
+                    ImagePreviewWindow.ShowSingle(Window.GetWindow(this), capturedZoom);
+                };
+                DockPanel.SetDock(zoomBtn, Dock.Right);
+                headerDock.Children.Add(zoomBtn);
+            }
+
+            var lockBtn = CreateLockButton(mon, normalBorderBrush, 26, new Thickness(6, 0, 0, 0));
+            DockPanel.SetDock(lockBtn, Dock.Right);
+            headerDock.Children.Add(lockBtn);
+
+            var leftInfo = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                VerticalAlignment = System.Windows.VerticalAlignment.Center
+            };
+
+            var badge = new Border
+            {
+                Background = isSelected ? badgeEmerald : badgeViolet,
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(8, 2, 8, 2),
+                VerticalAlignment = System.Windows.VerticalAlignment.Center,
+                Child = new TextBlock
+                {
+                    Text = mon.IsPrimary
+                        ? Loc.T($"Screen {mon.Index} ★", $"Écran {mon.Index} ★")
+                        : Loc.T($"Screen {mon.Index}", $"Écran {mon.Index}"),
+                    FontSize = 11,
+                    FontWeight = FontWeights.Bold,
+                    Foreground = Brushes.White
+                }
+            };
+            leftInfo.Children.Add(badge);
+
+            leftInfo.Children.Add(new TextBlock
+            {
+                Text = $"{mon.Width}×{mon.Height} • {mon.OrientationLabel}",
+                FontSize = 11.5,
+                Foreground = mutedBrush,
+                VerticalAlignment = System.Windows.VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(8, 0, 0, 0)
+            });
+
+            headerDock.Children.Add(leftInfo);
+
+            var headerBorder = new Border
+            {
+                Background = headerBg,
+                Padding = new Thickness(8, 5, 8, 5),
+                Child = headerDock
+            };
+            Grid.SetRow(headerBorder, 0);
+            cardGrid.Children.Add(headerBorder);
+
+            var previewImg = new Image
+            {
+                Stretch = Stretch.Uniform,
+                Margin = new Thickness(4),
+                SnapsToDevicePixels = true
+            };
+            RenderOptions.SetBitmapScalingMode(previewImg, BitmapScalingMode.HighQuality);
+
+            var imageHost = new Border
+            {
+                Background = imageBg,
+                ClipToBounds = true,
+                Child = previewImg
+            };
+            Grid.SetRow(imageHost, 1);
+            cardGrid.Children.Add(imageHost);
+
+            var card = new Border
+            {
+                Background = cardBg,
+                BorderBrush = isSelected ? selectedBorderBrush : normalBorderBrush,
+                BorderThickness = new Thickness(isSelected ? 2.5 : 1.2),
+                CornerRadius = new CornerRadius(8),
+                Margin = new Thickness(5, 0, 5, 0),
+                ClipToBounds = true,
+                Cursor = Cursors.Hand,
+                ToolTip = BuildMonitorToolTip(mon),
+                Child = cardGrid
+            };
+            if (fixedCardWidth)
+            {
+                card.Width = 280;
+            }
+
+            card.MouseLeftButtonUp += (_, _) =>
+            {
+                _selectedIndex = monIdx;
+                UpdateSelectionVisuals();
+                MonitorSelected?.Invoke(monIdx);
+            };
+
+            _visualsByMonitor[monIdx] = (card, badge);
+            container.Children.Add(card);
+
+            if (!string.IsNullOrWhiteSpace(thumbSource) && File.Exists(thumbSource))
+            {
+                _ = LoadMonitorThumbnailAsync(thumbSource, previewImg, ct);
+            }
+        }
+
+        if (fixedCardWidth)
+        {
+            var scroller = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Content = container
+            };
+            CardsHost.Children.Add(scroller);
+        }
+        else
+        {
+            CardsHost.Children.Add(container);
+        }
+    }
+
+    private void RenderPhysicalMap()
+    {
+        _renderCts?.Cancel();
+        _renderCts?.Dispose();
+        _renderCts = new CancellationTokenSource();
+        var ct = _renderCts.Token;
+
+        CardsHost.Children.Clear();
+        MapCanvas.Children.Clear();
+        _visualsByMonitor.Clear();
         if (_monitors.Count == 0) return;
 
         double canvasW = MapCanvas.ActualWidth;
@@ -93,6 +334,13 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
             double w = Math.Max(42, mon.Width * scale - 4);
             double h = Math.Max(34, mon.Height * scale - 4);
             bool isSelected = mon.Index == _selectedIndex;
+
+            string? thumbSource = !string.IsNullOrWhiteSpace(mon.WindowsWallpaperPath) && File.Exists(mon.WindowsWallpaperPath)
+                ? mon.WindowsWallpaperPath
+                : mon.CurrentWallpaperPath;
+            string? zoomTarget = !string.IsNullOrWhiteSpace(mon.CurrentWallpaperPath) && File.Exists(mon.CurrentWallpaperPath)
+                ? mon.CurrentWallpaperPath
+                : thumbSource;
 
             var grid = new Grid();
 
@@ -161,10 +409,18 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
             };
             grid.Children.Add(fitBox);
 
-            string? previewSource = mon.CurrentWallpaperPath ?? mon.WindowsWallpaperPath;
-            if (!string.IsNullOrWhiteSpace(previewSource) && File.Exists(previewSource))
+            var topRightButtons = new StackPanel
             {
-                string zoomTarget = previewSource;
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+                VerticalAlignment = System.Windows.VerticalAlignment.Top,
+                Margin = new Thickness(4)
+            };
+            topRightButtons.Children.Add(CreateLockButton(mon, normalBorderBrush, 24, new Thickness(0)));
+
+            if (!string.IsNullOrWhiteSpace(zoomTarget) && File.Exists(zoomTarget))
+            {
+                string capturedZoom = zoomTarget;
                 var zoomBtn = new System.Windows.Controls.Button
                 {
                     Content = "🔍",
@@ -172,9 +428,7 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
                     Height = 22,
                     Padding = new Thickness(0),
                     FontSize = 11,
-                    HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
-                    VerticalAlignment = System.Windows.VerticalAlignment.Top,
-                    Margin = new Thickness(4),
+                    Margin = new Thickness(4, 0, 0, 0),
                     Background = new SolidColorBrush(Color.FromArgb(200, 17, 14, 26)),
                     BorderBrush = normalBorderBrush,
                     ToolTip = Loc.T("Enlarge current wallpaper on this screen", "Agrandir le fond actuel de cet écran")
@@ -182,10 +436,11 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
                 zoomBtn.Click += (_, ev) =>
                 {
                     ev.Handled = true;
-                    ImagePreviewWindow.ShowSingle(Window.GetWindow(this), zoomTarget);
+                    ImagePreviewWindow.ShowSingle(Window.GetWindow(this), capturedZoom);
                 };
-                grid.Children.Add(zoomBtn);
+                topRightButtons.Children.Add(zoomBtn);
             }
+            grid.Children.Add(topRightButtons);
 
             int monIdx = mon.Index;
             var card = new Border
@@ -198,25 +453,88 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
                 CornerRadius = new CornerRadius(6),
                 ClipToBounds = true,
                 Cursor = Cursors.Hand,
-                ToolTip = $"{mon.DisplayName} ({mon.GdiName}) — {mon.Width}×{mon.Height}\n{mon.CurrentWallpaperPath ?? Loc.T("No wallpaper detected", "Aucun fond détecté")}",
+                ToolTip = BuildMonitorToolTip(mon),
                 Child = grid
             };
 
             card.MouseLeftButtonUp += (_, _) =>
             {
                 _selectedIndex = monIdx;
+                UpdateSelectionVisuals();
                 MonitorSelected?.Invoke(monIdx);
-                RenderMap();
             };
 
+            _visualsByMonitor[monIdx] = (card, badge);
             Canvas.SetLeft(card, x);
             Canvas.SetTop(card, y);
             MapCanvas.Children.Add(card);
 
-            if (!string.IsNullOrWhiteSpace(previewSource) && File.Exists(previewSource))
+            if (!string.IsNullOrWhiteSpace(thumbSource) && File.Exists(thumbSource))
             {
-                _ = LoadMonitorThumbnailAsync(previewSource, previewImg, ct);
+                _ = LoadMonitorThumbnailAsync(thumbSource, previewImg, ct);
             }
+        }
+    }
+
+    private System.Windows.Controls.Button CreateLockButton(
+        MonitorInfo mon,
+        Brush normalBorderBrush,
+        double width,
+        Thickness margin)
+    {
+        int monIdx = mon.Index;
+        bool isLocked = mon.IsLocked;
+        var lockBtn = new System.Windows.Controls.Button
+        {
+            Content = isLocked ? "🔒" : "🔓",
+            Width = width,
+            Height = 22,
+            Padding = new Thickness(0),
+            FontSize = 11,
+            Margin = margin,
+            Background = isLocked
+                ? new SolidColorBrush(Color.FromArgb(225, 66, 46, 16))
+                : new SolidColorBrush(Color.FromArgb(200, 17, 14, 26)),
+            BorderBrush = isLocked
+                ? new SolidColorBrush(Color.FromRgb(245, 158, 11))
+                : normalBorderBrush,
+            ToolTip = isLocked
+                ? Loc.T(
+                    "Screen locked (skipped by global random & timer) — click to unlock",
+                    "Écran verrouillé (ignoré par l'aléatoire global & minuterie) — cliquer pour déverrouiller")
+                : Loc.T(
+                    "Lock this screen (skip global random & timer)",
+                    "Verrouiller cet écran (ignorer l'aléatoire global & minuterie)")
+        };
+        lockBtn.Click += (_, ev) =>
+        {
+            ev.Handled = true;
+            MonitorLockToggled?.Invoke(monIdx);
+        };
+        return lockBtn;
+    }
+
+    private static string BuildMonitorToolTip(MonitorInfo mon)
+    {
+        string lockState = mon.IsLocked
+            ? $"\n🔒 {Loc.T("Locked (skipped by global random & timer)", "Verrouillé (ignoré par l'aléatoire global & minuterie)")}"
+            : string.Empty;
+        return $"{mon.DisplayName} ({mon.GdiName}) — {mon.Width}×{mon.Height}\n{mon.CurrentWallpaperPath ?? Loc.T("No wallpaper detected", "Aucun fond détecté")}{lockState}";
+    }
+
+    private void UpdateSelectionVisuals()
+    {
+        var selectedBorderBrush = (Brush)FindResource("EmeraldBrush");
+        var normalBorderBrush = (Brush)FindResource("VioletBrush");
+        var badgeViolet = (Brush)FindResource("VioletDarkBrush");
+        var badgeEmerald = (Brush)FindResource("EmeraldDarkBrush");
+
+        foreach (var (monIdx, (card, badge)) in _visualsByMonitor)
+        {
+            bool isSelected = monIdx == _selectedIndex;
+            card.BorderBrush = isSelected ? selectedBorderBrush : normalBorderBrush;
+            card.BorderThickness = new Thickness(isSelected ? 2.5 : 1.2);
+            badge.Background = isSelected ? badgeEmerald : badgeViolet;
         }
     }
 

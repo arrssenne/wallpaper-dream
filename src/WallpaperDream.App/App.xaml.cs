@@ -26,6 +26,7 @@ public partial class App : System.Windows.Application
     private FeedbackWindow? _feedbackWindow;
     private CursorPulseWindow? _pulseWindow;
     private bool _allowRealClose;
+    private int _cleanedUp;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -61,9 +62,10 @@ public partial class App : System.Windows.Application
             _wallpaperService.Config.ApiPort = overridePort.Value;
         }
 
-        _apiServer.OpenPickerRequested += screen => Dispatcher.Invoke(() => OpenPicker(screen, null));
-        _apiServer.ShowMainWindowRequested += () => Dispatcher.Invoke(ShowMainWindow);
-        _cursorWarpService.CursorWarped += (x, y) => Dispatcher.Invoke(() => ShowCursorPulse(x, y));
+        _apiServer.OpenPickerRequested += screen => { if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(() => OpenPicker(screen, null)); };
+        _apiServer.ShowMainWindowRequested += () => { if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(ShowMainWindow); };
+        _apiServer.IdentifyScreensRequested += () => { if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(() => { if (_wallpaperService is not null) ScreenIdentifyWindow.ShowAll(_wallpaperService.Monitors); }); };
+        _cursorWarpService.CursorWarped += (x, y) => { if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(() => ShowCursorPulse(x, y)); };
 
         try
         {
@@ -79,7 +81,7 @@ public partial class App : System.Windows.Application
         }
 
         _hotkeyManager = new Services.GlobalHotkeyManager();
-        _hotkeyManager.HotkeyPressed += actionId => Dispatcher.Invoke(() => _ = ExecuteActionAsync(actionId));
+        _hotkeyManager.HotkeyPressed += actionId => { if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(() => _ = ExecuteActionAsync(actionId)); };
         _hotkeyManager.RegisterAll(_wallpaperService.Config.Hotkeys);
 
         _trayManager = new Services.TrayIconManager(
@@ -89,9 +91,11 @@ public partial class App : System.Windows.Application
             onOpenPicker: () => OpenPicker(null, null),
             onExit: ExitApplication,
             onOpenAbout: () => OpenAboutWindow(_mainWindow?.IsVisible == true ? _mainWindow : null),
-            onOpenFeedback: () => OpenFeedbackWindow(_mainWindow?.IsVisible == true ? _mainWindow : null));
+            onOpenFeedback: () => OpenFeedbackWindow(_mainWindow?.IsVisible == true ? _mainWindow : null),
+            onIdentifyScreens: () => ScreenIdentifyWindow.ShowAll(_wallpaperService.Monitors));
 
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+        SystemEvents.SessionEnding += OnSessionEnding;
 
         _mainWindow = new MainWindow(
             _paths,
@@ -248,6 +252,7 @@ public partial class App : System.Windows.Application
 
     private void OnDisplaySettingsChanged(object? sender, EventArgs e)
     {
+        if (Dispatcher.HasShutdownStarted) return;
         Dispatcher.BeginInvoke(() =>
         {
             _wallpaperService?.RefreshMonitors();
@@ -257,6 +262,14 @@ public partial class App : System.Windows.Application
                 _hotkeyManager.RegisterAll(_wallpaperService.Config.Hotkeys);
             }
         });
+    }
+
+    private void OnSessionEnding(object? sender, SessionEndingEventArgs e) => CleanupResources();
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        CleanupResources();
+        base.OnExit(e);
     }
 
     private async Task ExecuteActionAsync(string actionId)
@@ -305,6 +318,27 @@ public partial class App : System.Windows.Application
             await _wallpaperService.PreviousWallpaperAsync(prevScreen);
             return;
         }
+        if (actionId.StartsWith("wallpaper.next.", StringComparison.OrdinalIgnoreCase) &&
+            int.TryParse(actionId["wallpaper.next.".Length..], out int nextScreen))
+        {
+            await _wallpaperService.NextWallpaperAsync(nextScreen);
+            return;
+        }
+        if (actionId.StartsWith("scene.apply.", StringComparison.OrdinalIgnoreCase))
+        {
+            string sceneId = actionId["scene.apply.".Length..];
+            if (!string.IsNullOrWhiteSpace(sceneId))
+            {
+                await _wallpaperService.ApplySceneAsync(sceneId);
+            }
+            return;
+        }
+        if (actionId.StartsWith("wallpaper.lock.", StringComparison.OrdinalIgnoreCase) &&
+            int.TryParse(actionId["wallpaper.lock.".Length..], out int lockScreen))
+        {
+            _wallpaperService.ToggleScreenLock(lockScreen);
+            return;
+        }
         if (actionId.StartsWith("wallpaper.random.", StringComparison.OrdinalIgnoreCase))
         {
             string rest = actionId["wallpaper.random.".Length..];
@@ -317,10 +351,14 @@ public partial class App : System.Windows.Application
         }
     }
 
-    public void ExitApplication()
+    private void CleanupResources()
     {
+        if (Interlocked.Exchange(ref _cleanedUp, 1) != 0) return;
+
         _allowRealClose = true;
-        SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+        try { SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged; } catch { }
+        try { SystemEvents.SessionEnding -= OnSessionEnding; } catch { }
+        try { ScreenIdentifyWindow.CloseAll(); } catch { }
 
         try { _hotkeyManager?.Dispose(); } catch { }
         try { _trayManager?.Dispose(); } catch { }
@@ -332,8 +370,14 @@ public partial class App : System.Windows.Application
         try { _feedbackWindow?.Close(); } catch { }
         try { _pulseWindow?.Close(); } catch { }
         try { _mainWindow?.Close(); } catch { }
-        try { _singleInstanceMutex?.ReleaseMutex(); _singleInstanceMutex?.Dispose(); } catch { }
+        try { _singleInstanceMutex?.ReleaseMutex(); } catch { }
+        try { _singleInstanceMutex?.Dispose(); } catch { }
+    }
 
+    public void ExitApplication()
+    {
+        _allowRealClose = true;
+        CleanupResources();
         Shutdown(0);
     }
 
@@ -342,6 +386,7 @@ public partial class App : System.Windows.Application
         try
         {
             int port = 8771;
+            string? token = null;
             string[] candidates =
             [
                 System.IO.Path.Combine(AppContext.BaseDirectory, "runtime.json"),
@@ -353,17 +398,54 @@ public partial class App : System.Windows.Application
             foreach (string path in candidates)
             {
                 if (!System.IO.File.Exists(path)) continue;
-                using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(path));
-                if (doc.RootElement.TryGetProperty("apiPort", out var p) && p.TryGetInt32(out int parsed))
+                try
                 {
-                    port = parsed;
-                    break;
+                    using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(path));
+                    if (doc.RootElement.TryGetProperty("processId", out var pidProp) && pidProp.TryGetInt32(out int pid))
+                    {
+                        try
+                        {
+                            using var proc = System.Diagnostics.Process.GetProcessById(pid);
+                            if (proc.HasExited) continue;
+                        }
+                        catch (ArgumentException)
+                        {
+                            continue;
+                        }
+                        catch (InvalidOperationException)
+                        {
+                            continue;
+                        }
+                    }
+
+                    if (doc.RootElement.TryGetProperty("apiPort", out var p) && p.TryGetInt32(out int parsed))
+                    {
+                        port = parsed;
+                        if (doc.RootElement.TryGetProperty("apiToken", out var t) &&
+                            t.ValueKind == System.Text.Json.JsonValueKind.String)
+                        {
+                            token = t.GetString();
+                        }
+                        break;
+                    }
+                }
+                catch
+                {
                 }
             }
 
             using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(2) };
-            using var content = new System.Net.Http.StringContent(string.Empty);
-            http.PostAsync($"http://127.0.0.1:{port}/api/ui/show", content).GetAwaiter().GetResult();
+            using var req = new System.Net.Http.HttpRequestMessage(
+                System.Net.Http.HttpMethod.Post,
+                $"http://127.0.0.1:{port}/api/ui/show")
+            {
+                Content = new System.Net.Http.StringContent(string.Empty)
+            };
+            if (!string.IsNullOrEmpty(token))
+            {
+                req.Headers.TryAddWithoutValidation(LocalApiServer.TokenHeaderName, token);
+            }
+            http.SendAsync(req).GetAwaiter().GetResult();
         }
         catch
         {
