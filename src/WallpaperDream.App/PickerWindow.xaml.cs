@@ -34,6 +34,7 @@ public partial class PickerWindow : Window
         private bool _loadStarted;
         private bool _isActiveWallpaper;
         private bool _isSafeWallpaper;
+        private bool _isFavorite;
         private bool _isKeyboardSelected;
 
         public required ImageEntry Entry { get; init; }
@@ -71,6 +72,18 @@ public partial class PickerWindow : Window
             }
         }
 
+        public bool IsFavorite
+        {
+            get => _isFavorite;
+            set
+            {
+                if (_isFavorite == value) return;
+                _isFavorite = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(FavoriteBadgeVisibility));
+            }
+        }
+
         public bool IsKeyboardSelected
         {
             get => _isKeyboardSelected;
@@ -86,6 +99,7 @@ public partial class PickerWindow : Window
 
         public Visibility ActiveBadgeVisibility => IsActiveWallpaper ? Visibility.Visible : Visibility.Collapsed;
         public Visibility SfwBadgeVisibility => IsSafeWallpaper ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility FavoriteBadgeVisibility => IsFavorite ? Visibility.Visible : Visibility.Collapsed;
 
         public Brush TileBorderBrush => IsKeyboardSelected
             ? KeyboardTileBrush
@@ -172,6 +186,7 @@ public partial class PickerWindow : Window
     private readonly SemaphoreSlim _thumbGate = new(4, 4);
 
     private CancellationTokenSource? _loadCts;
+    private CancellationTokenSource? _filterCts;
     private IReadOnlyList<ImageEntry> _allEntries = [];
     private IReadOnlyList<ImageEntry> _filteredEntries = [];
     private int _selectedScreenIndex = 1;
@@ -181,6 +196,7 @@ public partial class PickerWindow : Window
     private bool _allowRealClose;
     private bool _initializing;
     private int _columnsPerRow = 1;
+    private double _lastRebuiltWidth;
     private int _focusedTileIndex = -1;
     private readonly List<PickerTileVm> _flatTiles = [];
 
@@ -206,21 +222,23 @@ public partial class PickerWindow : Window
         };
 
         ThumbRowsList.ItemsSource = _rows;
-        PickerMonitorMap.MonitorSelected += idx =>
-        {
-            _selectedScreenIndex = idx;
-            _selectedFolderSelector = "ALL";
-            _customBrowseFolderPath = null;
-            if (_safeSelectionMode)
-            {
-                SafeModeBannerText.Text = Loc.T(
-                    $"SFW Mode — Screen {idx}: click an image to set it as base wallpaper.",
-                    $"Mode SFW — Écran {idx} : clique sur une image pour la définir comme fond de base.");
-            }
-            RefreshScreenHeaderAndFolderTabs();
-            ReloadImages();
-        };
+        PickerMonitorMap.MonitorSelected += SelectScreenAndReload;
         PickerMonitorMap.MonitorLockToggled += idx => _wallpaperService.ToggleScreenLock(idx);
+        PickerMonitorMap.FileDroppedOnMonitor += async (idx, path) =>
+        {
+            PickerStatusText.Text = Loc.T(
+                $"Applying dropped image to Screen {idx}: {Path.GetFileName(path)}...",
+                $"Application de l'image déposée sur Écran {idx} : {Path.GetFileName(path)}...");
+            bool ok = await _wallpaperService.ApplyWallpaperAsync(idx, path);
+            PickerStatusText.Text = ok
+                ? Loc.T($"Applied to Screen {idx}: {Path.GetFileName(path)}", $"Appliqué sur Écran {idx} : {Path.GetFileName(path)}")
+                : Loc.T($"Failed to apply to Screen {idx}.", $"Échec de l'application sur Écran {idx}.");
+            if (ok)
+            {
+                RefreshTileBadges();
+            }
+        };
+        PickerMonitorMap.MonitorActionRequested += OnMonitorActionRequestedAsync;
 
         Loc.LanguageChanged += OnLanguageChanged;
 
@@ -318,6 +336,7 @@ public partial class PickerWindow : Window
         KeepOpenCheck.IsChecked = _wallpaperService.Config.KeepPickerOpenOnApply;
         ThumbSizeSlider.Value = Math.Clamp(_wallpaperService.Config.PickerThumbnailSize, 160, 380);
         SelectSortCombo(_wallpaperService.Config.PickerSortMode);
+        SelectOrientFilterCombo(_wallpaperService.Config.PickerOrientationFilter);
         _initializing = false;
 
         if (!IsVisible)
@@ -392,6 +411,12 @@ public partial class PickerWindow : Window
             return;
         }
 
+        if (IsInteractiveControlFocused() &&
+            e.Key is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End or Key.Enter or Key.Space)
+        {
+            return;
+        }
+
         switch (e.Key)
         {
             case Key.Left:
@@ -438,10 +463,46 @@ public partial class PickerWindow : Window
                     e.Handled = true;
                 }
                 break;
+            case Key.F:
+                if (Keyboard.Modifiers == ModifierKeys.None &&
+                    _focusedTileIndex >= 0 && _focusedTileIndex < _flatTiles.Count)
+                {
+                    ToggleFavoriteForTile(_flatTiles[_focusedTileIndex]);
+                    e.Handled = true;
+                }
+                break;
+            case Key.Delete:
+                if (_focusedTileIndex >= 0 && _focusedTileIndex < _flatTiles.Count)
+                {
+                    DeleteTileWithConfirmation(_flatTiles[_focusedTileIndex]);
+                    e.Handled = true;
+                }
+                break;
         }
     }
 
-    private void MoveTileSelection(int newIndex)
+    private static bool IsInteractiveControlFocused()
+    {
+        if (Keyboard.FocusedElement is not DependencyObject focused) return false;
+        DependencyObject? current = focused;
+        while (current is not null)
+        {
+            if (current is System.Windows.Controls.Primitives.RangeBase
+                or System.Windows.Controls.ComboBox
+                or System.Windows.Controls.ComboBoxItem
+                or System.Windows.Controls.CheckBox
+                or Button)
+            {
+                return true;
+            }
+            current = VisualTreeHelper.GetParent(current);
+        }
+        return false;
+    }
+
+    private void MoveTileSelection(int newIndex) => SetFocusedTile(newIndex, scrollIntoView: true);
+
+    private void SetFocusedTile(int newIndex, bool scrollIntoView)
     {
         if (_flatTiles.Count == 0)
         {
@@ -458,10 +519,13 @@ public partial class PickerWindow : Window
         _focusedTileIndex = clamped;
         _flatTiles[_focusedTileIndex].IsKeyboardSelected = true;
 
-        int rowIndex = _focusedTileIndex / Math.Max(1, _columnsPerRow);
-        if (rowIndex >= 0 && rowIndex < _rows.Count)
+        if (scrollIntoView)
         {
-            ThumbRowsList.ScrollIntoView(_rows[rowIndex]);
+            int rowIndex = _focusedTileIndex / Math.Max(1, _columnsPerRow);
+            if (rowIndex >= 0 && rowIndex < _rows.Count)
+            {
+                ThumbRowsList.ScrollIntoView(_rows[rowIndex]);
+            }
         }
     }
 
@@ -473,6 +537,9 @@ public partial class PickerWindow : Window
 
     private void ClearMemoryThumbnails()
     {
+        _filterCts?.Cancel();
+        _filterCts?.Dispose();
+        _filterCts = null;
         _loadCts?.Cancel();
         _loadCts?.Dispose();
         _loadCts = null;
@@ -481,6 +548,95 @@ public partial class PickerWindow : Window
         _focusedTileIndex = -1;
         _allEntries = [];
         _filteredEntries = [];
+    }
+
+    private void SelectScreenAndReload(int idx)
+    {
+        _selectedScreenIndex = idx;
+        _selectedFolderSelector = "ALL";
+        _customBrowseFolderPath = null;
+        if (_safeSelectionMode)
+        {
+            SafeModeBannerText.Text = Loc.T(
+                $"SFW Mode — Screen {idx}: click an image to set it as base wallpaper.",
+                $"Mode SFW — Écran {idx} : clique sur une image pour la définir comme fond de base.");
+        }
+        RefreshScreenHeaderAndFolderTabs();
+        ReloadImages();
+    }
+
+    private async void OnMonitorActionRequestedAsync(int idx, string actionKey)
+    {
+        switch (actionKey)
+        {
+            case "random":
+            {
+                string folderSel = idx == _selectedScreenIndex ? _selectedFolderSelector : "ALL";
+                string? applied = await _wallpaperService.RandomScreenAsync(idx, folderSel);
+                if (applied is not null)
+                {
+                    PickerStatusText.Text = Loc.T(
+                        $"Random Screen {idx}: {Path.GetFileName(applied)}",
+                        $"Aléatoire Écran {idx} : {Path.GetFileName(applied)}");
+                    RefreshTileBadges();
+                }
+                break;
+            }
+            case "prev":
+            {
+                string? applied = await _wallpaperService.PreviousWallpaperAsync(idx);
+                if (applied is not null)
+                {
+                    PickerStatusText.Text = Loc.T(
+                        $"Previous Screen {idx}: {Path.GetFileName(applied)}",
+                        $"Précédent Écran {idx} : {Path.GetFileName(applied)}");
+                    RefreshTileBadges();
+                }
+                break;
+            }
+            case "next":
+            {
+                string? applied = await _wallpaperService.NextWallpaperAsync(idx);
+                if (applied is not null)
+                {
+                    PickerStatusText.Text = Loc.T(
+                        $"Next Screen {idx}: {Path.GetFileName(applied)}",
+                        $"Suivant Écran {idx} : {Path.GetFileName(applied)}");
+                    RefreshTileBadges();
+                }
+                break;
+            }
+            case "picker":
+                SelectScreenAndReload(idx);
+                break;
+            case "sfw":
+                await _wallpaperService.ApplySafeModeScreenAsync(idx);
+                PickerStatusText.Text = Loc.T(
+                    $"SFW wallpaper applied to Screen {idx}.",
+                    $"Fond SFW appliqué sur Écran {idx}.");
+                RefreshTileBadges();
+                break;
+            case "lock":
+                _wallpaperService.ToggleScreenLock(idx);
+                break;
+            case "explorer":
+            {
+                var mon = _wallpaperService.GetMonitor(idx);
+                if (mon is not null &&
+                    !string.IsNullOrWhiteSpace(mon.CurrentWallpaperPath) &&
+                    File.Exists(mon.CurrentWallpaperPath))
+                {
+                    try
+                    {
+                        Process.Start("explorer.exe", $"/select,\"{mon.CurrentWallpaperPath}\"");
+                    }
+                    catch
+                    {
+                    }
+                }
+                break;
+            }
+        }
     }
 
     private void RefreshScreenHeaderAndFolderTabs()
@@ -502,6 +658,9 @@ public partial class PickerWindow : Window
 
         FolderTabsPanel.Children.Clear();
         AddFolderTabButton(Loc.T("All folders", "Tous les dossiers"), "ALL");
+        AddFolderTabButton(
+            TryFindResource("S_Picker_TabFavorites") as string ?? Loc.T("⭐ Favorites", "⭐ Favoris"),
+            "FAVORITES");
 
         if (profile is not null)
         {
@@ -600,23 +759,62 @@ public partial class PickerWindow : Window
         HideAndReleaseMemory();
     }
 
-    private void RebuildRows()
+    private void RebuildRows() => _ = RebuildRowsAsync();
+
+    private async Task RebuildRowsAsync()
     {
+        _filterCts?.Cancel();
+        _filterCts?.Dispose();
+        _filterCts = new CancellationTokenSource();
+        var filterToken = _filterCts.Token;
+
+        if (_initializing || ThumbRowsList.ActualWidth <= 0)
+        {
+            return;
+        }
+
         _loadCts?.Cancel();
         _loadCts?.Dispose();
-        _loadCts = new CancellationTokenSource();
-
-        _rows.Clear();
-        _flatTiles.Clear();
-        _focusedTileIndex = -1;
+        _loadCts = null;
 
         var activeMon = _wallpaperService.GetMonitor(_selectedScreenIndex);
         var activeProfile = activeMon is null ? null : _wallpaperService.GetProfile(activeMon);
         var orientFilter = GetSelectedOrientationFilter();
+        var sourceEntries = _allEntries;
 
-        IReadOnlyList<ImageEntry> orientFiltered = orientFilter != OrientationFilter.All && activeMon is not null
-            ? WallpaperService.FilterByOrientation(_allEntries, activeMon, orientFilter)
-            : _allEntries;
+        IReadOnlyList<ImageEntry> orientFiltered;
+        if (orientFilter != OrientationFilter.All && activeMon is not null)
+        {
+            try
+            {
+                orientFiltered = await Task.Run(
+                    () => WallpaperService.FilterByOrientation(sourceEntries, activeMon, orientFilter),
+                    filterToken);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            if (filterToken.IsCancellationRequested)
+            {
+                return;
+            }
+        }
+        else
+        {
+            orientFiltered = sourceEntries;
+        }
+
+        if (ThumbRowsList.ActualWidth <= 0)
+        {
+            return;
+        }
+
+        _loadCts = new CancellationTokenSource();
+        _rows.Clear();
+        _flatTiles.Clear();
+        _focusedTileIndex = -1;
 
         string query = (SearchBox.Text ?? string.Empty).Trim();
         var filtered = string.IsNullOrEmpty(query)
@@ -626,6 +824,7 @@ public partial class PickerWindow : Window
         _filteredEntries = filtered;
         CountText.Text = Loc.T($"{filtered.Count} image(s)", $"{filtered.Count} image(s)");
 
+        _lastRebuiltWidth = ThumbRowsList.ActualWidth;
         int tileW = Math.Clamp((int)ThumbSizeSlider.Value, 160, 380);
         double aspect = activeMon?.Orientation == OrientationKind.Portrait ? 1.15 : 0.68;
         int tileH = (int)(tileW * aspect) + 26;
@@ -652,7 +851,8 @@ public partial class PickerWindow : Window
                     IsActiveWallpaper = !string.IsNullOrWhiteSpace(currentWall) &&
                                         string.Equals(entry.FilePath, currentWall, StringComparison.OrdinalIgnoreCase),
                     IsSafeWallpaper = !string.IsNullOrWhiteSpace(safeWall) &&
-                                      string.Equals(entry.FilePath, safeWall, StringComparison.OrdinalIgnoreCase)
+                                      string.Equals(entry.FilePath, safeWall, StringComparison.OrdinalIgnoreCase),
+                    IsFavorite = _wallpaperService.IsFavorite(entry.FilePath)
                 };
                 rowTiles.Add(vm);
                 _flatTiles.Add(vm);
@@ -674,6 +874,7 @@ public partial class PickerWindow : Window
                                      string.Equals(tile.Entry.FilePath, currentWall, StringComparison.OrdinalIgnoreCase);
             tile.IsSafeWallpaper = !string.IsNullOrWhiteSpace(safeWall) &&
                                    string.Equals(tile.Entry.FilePath, safeWall, StringComparison.OrdinalIgnoreCase);
+            tile.IsFavorite = _wallpaperService.IsFavorite(tile.Entry.FilePath);
         }
     }
 
@@ -690,6 +891,7 @@ public partial class PickerWindow : Window
         if (e.OriginalSource is DependencyObject dep && IsInsideButton(dep)) return;
         if (sender is not FrameworkElement { DataContext: PickerTileVm vm }) return;
 
+        SetFocusedTile(vm.TileIndex, scrollIntoView: false);
         await ApplyTileSelectionAsync(vm);
     }
 
@@ -756,7 +958,8 @@ public partial class PickerWindow : Window
                     }
                     HideAndReleaseMemory();
                     return Task.CompletedTask;
-                });
+                },
+                curation: CreatePreviewCurationCallbacks());
         }
         else
         {
@@ -765,8 +968,81 @@ public partial class PickerWindow : Window
                 paths,
                 idx,
                 Loc.T($"✅ Apply to Screen {_selectedScreenIndex}", $"✅ Appliquer sur Écran {_selectedScreenIndex}"),
-                path => ApplyAndMaybeCloseAsync(_selectedScreenIndex, path));
+                path => ApplyAndMaybeCloseAsync(_selectedScreenIndex, path),
+                curation: CreatePreviewCurationCallbacks());
         }
+    }
+
+    private PreviewCurationCallbacks CreatePreviewCurationCallbacks()
+    {
+        return new PreviewCurationCallbacks
+        {
+            IsFavorite = p => _wallpaperService.IsFavorite(p),
+            ToggleFavorite = p =>
+            {
+                bool isFav = _wallpaperService.ToggleFavorite(p);
+                Dispatcher.BeginInvoke(() =>
+                {
+                    if (string.Equals(_selectedFolderSelector, "FAVORITES", StringComparison.OrdinalIgnoreCase))
+                    {
+                        ReloadImages();
+                    }
+                    else
+                    {
+                        RefreshTileBadges();
+                    }
+                });
+                return isFav;
+            },
+            AddToBlacklist = p =>
+            {
+                _wallpaperService.AddToBlacklist(p);
+                Dispatcher.BeginInvoke(ReloadImages);
+            },
+            MoveToRecycleBin = p =>
+            {
+                bool ok = _wallpaperService.MoveImageToRecycleBin(p);
+                if (ok)
+                {
+                    Dispatcher.BeginInvoke(ReloadImages);
+                }
+                return ok;
+            }
+        };
+    }
+
+    private void ToggleFavoriteForTile(PickerTileVm vm)
+    {
+        bool isFav = _wallpaperService.ToggleFavorite(vm.Entry.FilePath);
+        vm.IsFavorite = isFav;
+        PickerStatusText.Text = isFav
+            ? Loc.T($"Added to Favorites: {vm.Entry.FileName}", $"Ajouté aux Favoris : {vm.Entry.FileName}")
+            : Loc.T($"Removed from Favorites: {vm.Entry.FileName}", $"Retiré des Favoris : {vm.Entry.FileName}");
+
+        if (string.Equals(_selectedFolderSelector, "FAVORITES", StringComparison.OrdinalIgnoreCase))
+        {
+            ReloadImages();
+        }
+    }
+
+    private void DeleteTileWithConfirmation(PickerTileVm vm)
+    {
+        var result = System.Windows.MessageBox.Show(
+            this,
+            Loc.T(
+                $"Move '{vm.Entry.FileName}' to the Recycle Bin?",
+                $"Envoyer « {vm.Entry.FileName} » à la Corbeille ?"),
+            Loc.T("Move to Recycle Bin", "Envoyer à la Corbeille"),
+            System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Warning);
+
+        if (result != System.Windows.MessageBoxResult.Yes) return;
+
+        _wallpaperService.MoveImageToRecycleBin(vm.Entry.FilePath);
+        ReloadImages();
+        PickerStatusText.Text = Loc.T(
+            $"Moved to Recycle Bin: {vm.Entry.FileName}",
+            $"Envoyé à la Corbeille : {vm.Entry.FileName}");
     }
 
     private static bool IsInsideButton(DependencyObject current)
@@ -783,10 +1059,23 @@ public partial class PickerWindow : Window
     {
         if (sender is not FrameworkElement { DataContext: PickerTileVm vm } fe) return;
 
+        SetFocusedTile(vm.TileIndex, scrollIntoView: false);
+
         var cm = new ContextMenu();
         var zoomItem = new MenuItem { Header = Loc.T("🔍 Enlarge preview (Zoom)", "🔍 Agrandir l'aperçu (Zoom)") };
         zoomItem.Click += (_, _) => OpenPreviewForTile(vm);
         cm.Items.Add(zoomItem);
+
+        bool isFav = _wallpaperService.IsFavorite(vm.Entry.FilePath);
+        var favItem = new MenuItem
+        {
+            Header = isFav
+                ? Loc.T("★ Remove from Favorites", "★ Retirer des Favoris")
+                : Loc.T("⭐ Add to Favorites", "⭐ Ajouter aux Favoris")
+        };
+        favItem.Click += (_, _) => ToggleFavoriteForTile(vm);
+        cm.Items.Add(favItem);
+
         cm.Items.Add(new Separator());
 
         foreach (var mon in _wallpaperService.Monitors)
@@ -796,6 +1085,56 @@ public partial class PickerWindow : Window
             mi.Click += async (_, _) => await ApplyAndMaybeCloseAsync(targetIdx, vm.Entry.FilePath);
             cm.Items.Add(mi);
         }
+
+        var applyAllItem = new MenuItem
+        {
+            Header = TryFindResource("S_Picker_ApplyAllUnlocked") as string
+                     ?? Loc.T("🖼️ Apply to all unlocked screens", "🖼️ Appliquer sur tous les écrans (déverrouillés)")
+        };
+        applyAllItem.Click += async (_, _) =>
+        {
+            PickerStatusText.Text = Loc.T(
+                $"Applying to all unlocked screens: {vm.Entry.FileName}...",
+                $"Application sur tous les écrans déverrouillés : {vm.Entry.FileName}...");
+            await _wallpaperService.ApplyWallpaperToAllUnlockedAsync(vm.Entry.FilePath);
+            PickerStatusText.Text = Loc.T(
+                $"Applied to all unlocked screens: {vm.Entry.FileName}",
+                $"Appliqué sur tous les écrans déverrouillés : {vm.Entry.FileName}");
+            if (!_wallpaperService.Config.KeepPickerOpenOnApply)
+            {
+                HideAndReleaseMemory();
+            }
+            else
+            {
+                RefreshTileBadges();
+            }
+        };
+        cm.Items.Add(applyAllItem);
+
+        var spanItem = new MenuItem
+        {
+            Header = TryFindResource("S_Picker_ApplySpan") as string
+                     ?? Loc.T("🌄 Panoramic Span across all screens", "🌄 Étendre en panoramique sur tous les écrans")
+        };
+        spanItem.Click += async (_, _) =>
+        {
+            PickerStatusText.Text = Loc.T(
+                $"Applying panoramic span: {vm.Entry.FileName}...",
+                $"Application panoramique : {vm.Entry.FileName}...");
+            await _wallpaperService.ApplyPanoramicWallpaperAsync(vm.Entry.FilePath);
+            PickerStatusText.Text = Loc.T(
+                $"Panoramic span applied: {vm.Entry.FileName}",
+                $"Panoramique appliqué : {vm.Entry.FileName}");
+            if (!_wallpaperService.Config.KeepPickerOpenOnApply)
+            {
+                HideAndReleaseMemory();
+            }
+            else
+            {
+                RefreshTileBadges();
+            }
+        };
+        cm.Items.Add(spanItem);
 
         cm.Items.Add(new Separator());
 
@@ -831,6 +1170,29 @@ public partial class PickerWindow : Window
         var copyPath = new MenuItem { Header = Loc.T("Copy Path", "Copier le chemin") };
         copyPath.Click += (_, _) => Clipboard.SetText(vm.Entry.FilePath);
         cm.Items.Add(copyPath);
+
+        cm.Items.Add(new Separator());
+
+        var blacklistItem = new MenuItem
+        {
+            Header = Loc.T("🚫 Hide from random (Blacklist)", "🚫 Masquer de l'aléatoire (Liste noire)")
+        };
+        blacklistItem.Click += (_, _) =>
+        {
+            _wallpaperService.AddToBlacklist(vm.Entry.FilePath);
+            ReloadImages();
+            PickerStatusText.Text = Loc.T(
+                $"Hidden from random (blacklisted): {vm.Entry.FileName}",
+                $"Masqué de l'aléatoire (liste noire) : {vm.Entry.FileName}");
+        };
+        cm.Items.Add(blacklistItem);
+
+        var deleteItem = new MenuItem
+        {
+            Header = Loc.T("🗑️ Move to Recycle Bin", "🗑️ Envoyer à la Corbeille")
+        };
+        deleteItem.Click += (_, _) => DeleteTileWithConfirmation(vm);
+        cm.Items.Add(deleteItem);
 
         fe.ContextMenu = cm;
         cm.IsOpen = true;
@@ -909,6 +1271,8 @@ public partial class PickerWindow : Window
     private void OrientFilterCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_initializing) return;
+        _wallpaperService.Config.PickerOrientationFilter = GetSelectedOrientationFilter();
+        _wallpaperService.SaveUiPreferences();
         RebuildRows();
     }
 
@@ -932,7 +1296,7 @@ public partial class PickerWindow : Window
 
     private void ThumbRowsList_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (IsVisible && Math.Abs(e.NewSize.Width - e.PreviousSize.Width) > 20)
+        if (IsVisible && (_lastRebuiltWidth <= 0 || Math.Abs(e.NewSize.Width - _lastRebuiltWidth) > 20))
         {
             RebuildRows();
         }
@@ -967,7 +1331,7 @@ public partial class PickerWindow : Window
 
     private void SelectSortCombo(PickerSortMode mode)
     {
-        foreach (ComboBoxItem item in SortCombo.Items)
+        foreach (System.Windows.Controls.ComboBoxItem item in SortCombo.Items)
         {
             if (string.Equals(item.Tag?.ToString(), mode.ToString(), StringComparison.OrdinalIgnoreCase))
             {
@@ -976,5 +1340,18 @@ public partial class PickerWindow : Window
             }
         }
         SortCombo.SelectedIndex = 0;
+    }
+
+    private void SelectOrientFilterCombo(OrientationFilter filter)
+    {
+        foreach (System.Windows.Controls.ComboBoxItem item in OrientFilterCombo.Items)
+        {
+            if (string.Equals(item.Tag?.ToString(), filter.ToString(), StringComparison.OrdinalIgnoreCase))
+            {
+                OrientFilterCombo.SelectedItem = item;
+                return;
+            }
+        }
+        OrientFilterCombo.SelectedIndex = 0;
     }
 }

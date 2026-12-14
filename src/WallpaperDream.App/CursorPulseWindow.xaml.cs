@@ -28,13 +28,17 @@ public partial class CursorPulseWindow : Window
             Show();
         }
 
-        // Convert physical screen pixels to WPF DIPs for the target DPI
-        var source = PresentationSource.FromVisual(this);
-        double dpiScaleX = source?.CompositionTarget?.TransformFromDevice.M11 ?? 1.0;
-        double dpiScaleY = source?.CompositionTarget?.TransformFromDevice.M22 ?? 1.0;
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (!WindowInterop.MoveWindowCenteredAtPhysicalPixels(hwnd, screenPixelX, screenPixelY))
+        {
+            // Fallback: convert physical screen pixels to WPF DIPs for the target DPI
+            var source = PresentationSource.FromVisual(this);
+            double dpiScaleX = source?.CompositionTarget?.TransformFromDevice.M11 ?? 1.0;
+            double dpiScaleY = source?.CompositionTarget?.TransformFromDevice.M22 ?? 1.0;
 
-        Left = (screenPixelX * dpiScaleX) - (WindowSize / 2.0);
-        Top = (screenPixelY * dpiScaleY) - (WindowSize / 2.0);
+            Left = (screenPixelX * dpiScaleX) - (WindowSize / 2.0);
+            Top = (screenPixelY * dpiScaleY) - (WindowSize / 2.0);
+        }
 
         int gen = ++_pulseGeneration;
         var dur = TimeSpan.FromMilliseconds(360);

@@ -41,6 +41,61 @@ public static class WindowInterop
     [DllImport("dwmapi.dll", PreserveSig = true)]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
+    private enum QUERY_USER_NOTIFICATION_STATE
+    {
+        QUNS_NOT_PRESENT = 1,
+        QUNS_BUSY = 2,
+        QUNS_RUNNING_D3D_FULL_SCREEN = 3,
+        QUNS_PRESENTATION_MODE = 4,
+        QUNS_ACCEPTS_NOTIFICATIONS = 5,
+        QUNS_QUIET_TIME = 6,
+        QUNS_APP = 7
+    }
+
+    [DllImport("shell32.dll")]
+    private static extern int SHQueryUserNotificationState(out QUERY_USER_NOTIFICATION_STATE pquns);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+    private const uint SwpNosize = 0x0001;
+    private const uint SwpNozorder = 0x0004;
+    private const uint SwpNoactivate = 0x0010;
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct SHFILEOPSTRUCT
+    {
+        public IntPtr hwnd;
+        public uint wFunc;
+        public string pFrom;
+        public string? pTo;
+        public ushort fFlags;
+        [MarshalAs(UnmanagedType.Bool)]
+        public bool fAnyOperationsAborted;
+        public IntPtr hNameMappings;
+        public string? lpszProgressTitle;
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHFileOperation(ref SHFILEOPSTRUCT FileOp);
+
+    private const uint FoDelete = 0x0003;
+    private const ushort FofSilent = 0x0004;
+    private const ushort FofNoConfirmation = 0x0010;
+    private const ushort FofAllowUndo = 0x0040;
+    private const ushort FofNoErrorUi = 0x0400;
+
     public static void EnableDarkTitleBar(IntPtr hwnd)
     {
         if (hwnd == IntPtr.Zero) return;
@@ -79,5 +134,49 @@ public static class WindowInterop
             }
         }
         SetForegroundWindow(hwnd);
+    }
+
+    public static bool IsFullscreenAppActive()
+    {
+        try
+        {
+            return SHQueryUserNotificationState(out var state) == 0 &&
+                   (state == QUERY_USER_NOTIFICATION_STATE.QUNS_BUSY ||
+                    state == QUERY_USER_NOTIFICATION_STATE.QUNS_RUNNING_D3D_FULL_SCREEN);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    public static bool MoveWindowCenteredAtPhysicalPixels(IntPtr hwnd, int centerPixelX, int centerPixelY)
+    {
+        if (hwnd == IntPtr.Zero) return false;
+        if (!GetWindowRect(hwnd, out var rect)) return false;
+
+        int left = centerPixelX - (rect.Right - rect.Left) / 2;
+        int top = centerPixelY - (rect.Bottom - rect.Top) / 2;
+        return SetWindowPos(hwnd, IntPtr.Zero, left, top, 0, 0, SwpNosize | SwpNozorder | SwpNoactivate);
+    }
+
+    public static bool MoveFileToRecycleBin(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return false;
+        try
+        {
+            var op = new SHFILEOPSTRUCT
+            {
+                wFunc = FoDelete,
+                pFrom = Path.GetFullPath(path) + "\0\0",
+                fFlags = FofAllowUndo | FofNoConfirmation | FofSilent | FofNoErrorUi
+            };
+            int res = SHFileOperation(ref op);
+            return res == 0 && !op.fAnyOperationsAborted && !File.Exists(path);
+        }
+        catch
+        {
+            return false;
+        }
     }
 }

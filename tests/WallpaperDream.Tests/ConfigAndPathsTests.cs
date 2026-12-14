@@ -118,4 +118,98 @@ public sealed class ConfigAndPathsTests : IDisposable
         Assert.True(parsed);
         Assert.Equal(expectedSafe, HotkeyInterop.IsSafeGlobalHotkey(mods, vk));
     }
+
+    [Fact]
+    public void ConfigService_EnsureDefaultHotkeys_PreservesCustomizedBindingsWhenMonitorShrinks_AndCreatesFolderCHotkeys()
+    {
+        var cfg = new AppConfig();
+        cfg.Screens.Add(new ScreenProfile
+        {
+            DevicePath = @"\\?\DISPLAY#M1",
+            Alias = "M1",
+            Folders =
+            [
+                new WallpaperFolderConfig { Id = "fA", Name = "A", Path = _tempDir },
+                new WallpaperFolderConfig { Id = "fB", Name = "B", Path = _tempDir },
+                new WallpaperFolderConfig { Id = "fC", Name = "C", Path = _tempDir },
+                new WallpaperFolderConfig { Id = "fD", Name = "D", Path = _tempDir }
+            ]
+        });
+
+        ConfigService.EnsureDefaultHotkeys(cfg, 3);
+
+        Assert.Contains(cfg.Hotkeys, h => h.ActionId == "wallpaper.random.1.C");
+        Assert.Contains(cfg.Hotkeys, h => h.ActionId == "wallpaper.random.1.D");
+
+        var mon3Custom = cfg.Hotkeys.First(h => h.ActionId == "wallpaper.random.3.A");
+        mon3Custom.Gesture = "Ctrl+Alt+F9";
+
+        // Monitor 3 disconnects -> monitorCount shrinks to 1
+        ConfigService.EnsureDefaultHotkeys(cfg, 1);
+
+        var preserved = cfg.Hotkeys.FirstOrDefault(h => h.ActionId == "wallpaper.random.3.A");
+        Assert.NotNull(preserved);
+        Assert.Equal("Ctrl+Alt+F9", preserved.Gesture);
+        Assert.Contains(cfg.Hotkeys, h => h.ActionId == "wallpaper.random.1.C");
+    }
+
+    [Fact]
+    public void ConfigService_ExportAndImport_CreatesBackup_RemapsMonitors_AndPreservesHotkeys()
+    {
+        Directory.CreateDirectory(_tempDir);
+        var paths = new AppPaths(Path.Combine(_tempDir, "import_export_data"));
+        var cfgSvc = new ConfigService(paths);
+
+        var initialCfg = cfgSvc.Load();
+        initialCfg.ApiPort = 8772;
+        cfgSvc.Save(initialCfg);
+
+        var exportCfg = new AppConfig
+        {
+            ApiPort = 8779,
+            Screens =
+            [
+                new ScreenProfile
+                {
+                    DevicePath = @"\\?\DISPLAY#OLD1",
+                    Alias = "Old Primary",
+                    FitMode = FitMode.Fit,
+                    Folders = [new WallpaperFolderConfig { Id = "expA", Name = "ExportA", Path = _tempDir }]
+                },
+                new ScreenProfile
+                {
+                    DevicePath = @"\\?\DISPLAY#OLD2",
+                    Alias = "Old Secondary",
+                    FitMode = FitMode.Fill,
+                    Folders = [new WallpaperFolderConfig { Id = "expB", Name = "ExportB", Path = _tempDir }]
+                }
+            ],
+            Hotkeys =
+            [
+                new HotkeyBinding { ActionId = "picker.open", Gesture = "Ctrl+Alt+P" }
+            ]
+        };
+
+        string exportPath = Path.Combine(_tempDir, "backup_export.json");
+        cfgSvc.ExportToFile(exportCfg, exportPath);
+        Assert.True(File.Exists(exportPath));
+
+        var currentMonitors = new List<MonitorInfo>
+        {
+            new() { Index = 1, DevicePath = @"\\?\DISPLAY#NEW1", Width = 2560, Height = 1440, IsPrimary = true },
+            new() { Index = 2, DevicePath = @"\\?\DISPLAY#NEW2", Width = 1920, Height = 1080, IsPrimary = false }
+        };
+
+        var imported = cfgSvc.ImportFromFile(exportPath, currentMonitors);
+
+        string[] backups = Directory.GetFiles(paths.DataDirectory, "*.before_import.*.bak", SearchOption.AllDirectories);
+        Assert.NotEmpty(backups);
+
+        Assert.Equal(8779, imported.ApiPort);
+        Assert.Equal(2, imported.Screens.Count);
+        Assert.Equal(@"\\?\DISPLAY#NEW1", imported.Screens[0].DevicePath);
+        Assert.Equal(@"\\?\DISPLAY#NEW2", imported.Screens[1].DevicePath);
+        Assert.Contains(imported.Screens[0].Folders, f => f.Name == "ExportA");
+        Assert.Contains(imported.Hotkeys, h => h.ActionId == "picker.open" && h.Gesture == "Ctrl+Alt+P");
+    }
 }

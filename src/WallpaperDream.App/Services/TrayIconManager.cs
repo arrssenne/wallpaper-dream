@@ -141,9 +141,31 @@ public sealed class TrayIconManager : IDisposable
         _menu.Items.Add(CreateItem(Loc.T("Cursor: Next screen (1→2→3)", "Curseur : Écran suivant (1→2→3)"), () => _cursorWarpService.WarpNext()));
         _menu.Items.Add(CreateItem(Loc.T("Cursor: Previous screen", "Curseur : Écran précédent"), () => _cursorWarpService.WarpPrevious()));
 
-        string pauseText = _wallpaperService.IsTimerPaused
-            ? Loc.T("Resume Timer", "Reprendre la minuterie")
-            : Loc.T("Pause Timer", "Mettre la minuterie en pause");
+        string pauseText;
+        if (_wallpaperService.IsTimerPaused)
+        {
+            pauseText = Loc.T("Resume Timer (paused)", "Reprendre la minuterie (en pause)");
+        }
+        else if (_wallpaperService.IsAutoPausedByFullscreen)
+        {
+            pauseText = Loc.T("Pause Timer (🎮 auto-paused in fullscreen)", "Mettre en pause (🎮 pause auto plein écran)");
+        }
+        else if (_wallpaperService.GetNextRotationRemaining() is { } rem)
+        {
+            if (rem.TotalSeconds < 60)
+            {
+                pauseText = Loc.T("Pause Timer (⏱ next in < 1 min)", "Mettre la minuterie en pause (⏱ < 1 min)");
+            }
+            else
+            {
+                int mins = (int)Math.Ceiling(rem.TotalMinutes);
+                pauseText = Loc.T($"Pause Timer (⏱ next in {mins}m)", $"Mettre la minuterie en pause (⏱ {mins} min)");
+            }
+        }
+        else
+        {
+            pauseText = Loc.T("Pause Timer", "Mettre la minuterie en pause");
+        }
         _menu.Items.Add(CreateItem(pauseText, () => _wallpaperService.ToggleTimerPause()));
 
         if (_onIdentifyScreens is not null)

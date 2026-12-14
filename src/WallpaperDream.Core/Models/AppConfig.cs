@@ -43,6 +43,25 @@ public sealed class WallpaperScene
     public DateTime UpdatedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
+public enum ScheduleActionKind
+{
+    SwitchActiveFolder,
+    ApplyScene,
+    ToggleSafeMode
+}
+
+public sealed class ScheduleRule
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
+    public string Name { get; set; } = string.Empty;
+    public bool Enabled { get; set; } = true;
+    public string TimeOfDay { get; set; } = "07:00";
+    public ScheduleActionKind ActionKind { get; set; } = ScheduleActionKind.SwitchActiveFolder;
+    public int? TargetScreenIndex { get; set; }
+    public string TargetFolderOrScene { get; set; } = string.Empty;
+    public bool RollImmediately { get; set; } = true;
+}
+
 public sealed class AppConfig
 {
     public string Language { get; set; } = "en";
@@ -50,18 +69,24 @@ public sealed class AppConfig
     public bool StartWithWindows { get; set; }
     public bool KeepPickerOpenOnApply { get; set; } = true;
     public bool SafeModePausesTimer { get; set; } = true;
+    public bool PauseTimerOnFullscreen { get; set; } = true;
+    public bool ScheduleEnabled { get; set; } = true;
     public CursorWarpMode CursorWarpMode { get; set; } = CursorWarpMode.LastPosition;
     public bool CursorPulseEnabled { get; set; } = true;
     public bool GlobalAutoRotateEnabled { get; set; }
     public int GlobalAutoRotateMinutes { get; set; } = 30;
     public int PickerThumbnailSize { get; set; } = 240;
     public PickerSortMode PickerSortMode { get; set; } = PickerSortMode.DateDesc;
+    public OrientationFilter PickerOrientationFilter { get; set; } = OrientationFilter.All;
     public int MonitorPreviewHeight { get; set; } = 280;
     public string MonitorPreviewMode { get; set; } = "Cards";
     public List<string> CursorCycleDevicePaths { get; set; } = [];
     public List<ScreenProfile> Screens { get; set; } = [];
     public List<HotkeyBinding> Hotkeys { get; set; } = [];
     public List<WallpaperScene> Scenes { get; set; } = [];
+    public List<ScheduleRule> ScheduleRules { get; set; } = [];
+    public List<string> FavoritePaths { get; set; } = [];
+    public List<string> BlacklistedPaths { get; set; } = [];
 }
 
 public sealed class RuntimeInfo

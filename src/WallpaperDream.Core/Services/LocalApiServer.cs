@@ -137,6 +137,10 @@ public sealed class LocalApiServer : IDisposable
             }
 
             string method = ctx.Request.HttpMethod.ToUpperInvariant();
+            string rawPath = ctx.Request.RawUrl ?? ctx.Request.Url?.AbsolutePath ?? "/";
+            int queryIdx = rawPath.IndexOf('?');
+            if (queryIdx >= 0) rawPath = rawPath[..queryIdx];
+
             string path = (ctx.Request.Url?.AbsolutePath ?? "/").TrimEnd('/');
             if (string.IsNullOrEmpty(path)) path = "/";
 
@@ -168,8 +172,15 @@ public sealed class LocalApiServer : IDisposable
                         baseUrl = runtime.BaseUrl
                     },
                     timerPaused = _wallpaperService.IsTimerPaused,
+                    autoPausedByFullscreen = _wallpaperService.IsAutoPausedByFullscreen,
                     safeModeActive = _wallpaperService.IsSafeModeActive,
                     globalAutoRotateEnabled = _wallpaperService.Config.GlobalAutoRotateEnabled,
+                    scheduleEnabled = _wallpaperService.Config.ScheduleEnabled,
+                    nextRotationSeconds = _wallpaperService.GetNextRotationRemaining() is { } rem
+                        ? (int?)Math.Ceiling(rem.TotalSeconds)
+                        : null,
+                    favoritesCount = _wallpaperService.Config.FavoritePaths.Count,
+                    blacklistCount = _wallpaperService.Config.BlacklistedPaths.Count,
                     monitors = _wallpaperService.Monitors.Select(m =>
                     {
                         var prof = _wallpaperService.GetProfile(m);
@@ -189,10 +200,12 @@ public sealed class LocalApiServer : IDisposable
                             fitMode = prof?.FitMode.ToString() ?? "Fill",
                             currentWallpaperPath = m.CurrentWallpaperPath,
                             safeWallpaperPath = prof?.SafeWallpaperPath,
-                            folders = prof?.Folders.Select(f => new { f.Id, f.Name, f.Path }) ?? []
+                            folders = prof is not null
+                                ? _wallpaperService.GetFoldersSnapshot(prof).Select(f => new { f.Id, f.Name, f.Path })
+                                : []
                         };
                     }),
-                    scenes = _wallpaperService.Config.Scenes.Select(sc => new
+                    scenes = _wallpaperService.GetScenesSnapshot().Select(sc => new
                     {
                         id = sc.Id,
                         name = sc.Name,
@@ -227,7 +240,7 @@ public sealed class LocalApiServer : IDisposable
 
             if (method == "GET" && path == "/api/scenes")
             {
-                var scenes = _wallpaperService.Config.Scenes.Select(sc => new
+                var scenes = _wallpaperService.GetScenesSnapshot().Select(sc => new
                 {
                     id = sc.Id,
                     name = sc.Name,
@@ -256,24 +269,33 @@ public sealed class LocalApiServer : IDisposable
                 return;
             }
 
-            if (method == "POST" && path.StartsWith("/api/scenes/apply/", StringComparison.OrdinalIgnoreCase))
+            if (method == "POST" && rawPath.StartsWith("/api/scenes/apply/", StringComparison.OrdinalIgnoreCase))
             {
-                string key = Uri.UnescapeDataString(path["/api/scenes/apply/".Length..]);
+                string key = Uri.UnescapeDataString(rawPath["/api/scenes/apply/".Length..]);
+                bool exists = _wallpaperService.GetScenesSnapshot().Any(sc =>
+                    string.Equals(sc.Id, key, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(sc.Name, key, StringComparison.OrdinalIgnoreCase));
+                if (!exists)
+                {
+                    await WriteJsonAsync(ctx.Response, 404, new
+                    {
+                        ok = false,
+                        error = Loc.T($"Scene '{key}' not found.", $"Scène '{key}' introuvable.")
+                    });
+                    return;
+                }
+
                 var res = await _wallpaperService.ApplySceneAsync(key, ct);
                 if (res.Count == 0)
                 {
-                    bool exists = _wallpaperService.Config.Scenes.Any(sc =>
-                        string.Equals(sc.Id, key, StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals(sc.Name, key, StringComparison.OrdinalIgnoreCase));
-                    if (!exists)
+                    await WriteJsonAsync(ctx.Response, 400, new
                     {
-                        await WriteJsonAsync(ctx.Response, 404, new
-                        {
-                            ok = false,
-                            error = Loc.T($"Scene '{key}' not found.", $"Scène '{key}' introuvable.")
-                        });
-                        return;
-                    }
+                        ok = false,
+                        error = Loc.T(
+                            "Scene contains no valid existing wallpaper files for connected screens.",
+                            "La scène ne contient aucun fichier valide pour les écrans connectés.")
+                    });
+                    return;
                 }
 
                 await WriteJsonAsync(ctx.Response, 200, new { ok = true, scene = key, applied = res });
@@ -408,38 +430,45 @@ public sealed class LocalApiServer : IDisposable
 
             if (method == "POST" && path == "/api/wallpaper/apply")
             {
-                if (ctx.Request.ContentLength64 > MaxBodyBytes)
+                var parsed = await TryParseApplyPathAsync(ctx.Request, ct);
+                if (!parsed.Ok)
                 {
-                    await WriteJsonAsync(ctx.Response, 413, new { ok = false, error = "Payload too large" });
+                    await WriteJsonAsync(ctx.Response, parsed.ErrorStatus, new { ok = false, error = parsed.ErrorMessage });
                     return;
                 }
 
-                string? body = await ReadBoundedBodyAsync(ctx.Request, MaxBodyBytes, ct);
-                if (body is null)
+                bool ok = await _wallpaperService.ApplyWallpaperAsync(parsed.Screen, parsed.Path!, recordHistory: true, ct: ct);
+                await WriteJsonAsync(ctx.Response, ok ? 200 : 400, new { ok, screen = parsed.Screen, path = parsed.Path });
+                return;
+            }
+
+            if (method == "POST" && path == "/api/wallpaper/apply-all")
+            {
+                var parsed = await TryParseApplyPathAsync(ctx.Request, ct);
+                if (!parsed.Ok)
                 {
-                    await WriteJsonAsync(ctx.Response, 413, new { ok = false, error = "Payload too large" });
+                    await WriteJsonAsync(ctx.Response, parsed.ErrorStatus, new { ok = false, error = parsed.ErrorMessage });
                     return;
                 }
 
-                ApplyRequest? req;
-                try
+                var res = await _wallpaperService.ApplyWallpaperToAllUnlockedAsync(parsed.Path!, ct);
+                bool ok = res.Values.Any(v => v != null);
+                await WriteJsonAsync(ctx.Response, ok ? 200 : 400, new { ok, applied = res });
+                return;
+            }
+
+            if (method == "POST" && path == "/api/wallpaper/span")
+            {
+                var parsed = await TryParseApplyPathAsync(ctx.Request, ct);
+                if (!parsed.Ok)
                 {
-                    req = JsonSerializer.Deserialize<ApplyRequest>(body, JsonOptions);
-                }
-                catch (JsonException)
-                {
-                    await WriteJsonAsync(ctx.Response, 400, new { ok = false, error = "Invalid JSON" });
+                    await WriteJsonAsync(ctx.Response, parsed.ErrorStatus, new { ok = false, error = parsed.ErrorMessage });
                     return;
                 }
 
-                if (req is null || !IsValidLocalWallpaperPath(req.Path))
-                {
-                    await WriteJsonAsync(ctx.Response, 400, new { ok = false, error = "Invalid or unsupported image path" });
-                    return;
-                }
-
-                bool ok = await _wallpaperService.ApplyWallpaperAsync(req.Screen, req.Path, recordHistory: true, ct: ct);
-                await WriteJsonAsync(ctx.Response, ok ? 200 : 400, new { ok, screen = req.Screen, path = req.Path });
+                var res = await _wallpaperService.ApplyPanoramicWallpaperAsync(parsed.Path!, null, ct);
+                bool ok = res.Count > 0;
+                await WriteJsonAsync(ctx.Response, ok ? 200 : 400, new { ok, applied = res });
                 return;
             }
 
@@ -535,6 +564,39 @@ public sealed class LocalApiServer : IDisposable
         byte[] expectedBytes = Encoding.UTF8.GetBytes(expected);
         return providedBytes.Length == expectedBytes.Length &&
                CryptographicOperations.FixedTimeEquals(providedBytes, expectedBytes);
+    }
+
+    private async Task<(bool Ok, int Screen, string? Path, int ErrorStatus, string? ErrorMessage)> TryParseApplyPathAsync(
+        HttpListenerRequest req,
+        CancellationToken ct)
+    {
+        if (req.ContentLength64 > MaxBodyBytes)
+        {
+            return (false, 0, null, 413, "Payload too large");
+        }
+
+        string? body = await ReadBoundedBodyAsync(req, MaxBodyBytes, ct);
+        if (body is null)
+        {
+            return (false, 0, null, 413, "Payload too large");
+        }
+
+        ApplyRequest? parsed;
+        try
+        {
+            parsed = JsonSerializer.Deserialize<ApplyRequest>(body, JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return (false, 0, null, 400, "Invalid JSON");
+        }
+
+        if (parsed is null || !IsValidLocalWallpaperPath(parsed.Path))
+        {
+            return (false, 0, null, 400, "Invalid or unsupported image path");
+        }
+
+        return (true, parsed.Screen, parsed.Path, 200, null);
     }
 
     private static async Task<string?> ReadBoundedBodyAsync(HttpListenerRequest request, int maxBytes, CancellationToken ct)

@@ -212,4 +212,85 @@ public sealed class LocalApiServerTests : IDisposable
 
         h.Api.Stop();
     }
+
+    [Fact]
+    public async Task ApiServer_V130_StatusFields_ApplyAll_AndSpan_WithPathHardening()
+    {
+        Directory.CreateDirectory(_tempDir);
+        string wpPath = Path.Combine(_tempDir, "apply_all_api.png");
+        using (var img = new Image<Rgba32>(2560, 1440, new Rgba32(139, 92, 246)))
+        {
+            await img.SaveAsPngAsync(wpPath);
+        }
+
+        string spanPath = Path.Combine(_tempDir, "pano_span_api.png");
+        using (var img = new Image<Rgba32>(3840, 2160, new Rgba32(16, 185, 129)))
+        {
+            await img.SaveAsPngAsync(spanPath);
+        }
+
+        string blockedPath = Path.Combine(_tempDir, "blocked.png");
+        using (var img = new Image<Rgba32>(800, 600, new Rgba32(16, 185, 129)))
+        {
+            await img.SaveAsPngAsync(blockedPath);
+        }
+
+        using var h = new ApiTestHarness(Path.Combine(_tempDir, "v130"));
+        var wpSvc = h.WallpaperService;
+        wpSvc.ToggleFavorite(wpPath);
+        wpSvc.AddToBlacklist(blockedPath);
+        wpSvc.Config.ScheduleEnabled = true;
+        wpSvc.SaveConfig();
+
+        var rt = h.Api.Start(18971);
+        using var client = new HttpClient();
+        client.DefaultRequestHeaders.Add(LocalApiServer.TokenHeaderName, rt.ApiToken);
+
+        string statusJson = await client.GetStringAsync($"{rt.BaseUrl}/api/status");
+        using var statusDoc = JsonDocument.Parse(statusJson);
+        Assert.False(statusDoc.RootElement.GetProperty("autoPausedByFullscreen").GetBoolean());
+        Assert.True(statusDoc.RootElement.GetProperty("scheduleEnabled").GetBoolean());
+        Assert.Equal(1, statusDoc.RootElement.GetProperty("favoritesCount").GetInt32());
+        Assert.Equal(1, statusDoc.RootElement.GetProperty("blacklistCount").GetInt32());
+
+        // Lock monitor 2 so apply-all skips it
+        wpSvc.ToggleScreenLock(2);
+        var applyAllResp = await client.PostAsync(
+            $"{rt.BaseUrl}/api/wallpaper/apply-all",
+            new StringContent(JsonSerializer.Serialize(new { path = wpPath }), Encoding.UTF8, "application/json"));
+        Assert.True(applyAllResp.IsSuccessStatusCode);
+        Assert.Equal(wpPath, wpSvc.GetMonitor(1)!.CurrentWallpaperPath);
+        Assert.Null(wpSvc.GetMonitor(2)!.CurrentWallpaperPath);
+        Assert.Equal(wpPath, wpSvc.GetMonitor(3)!.CurrentWallpaperPath);
+
+        // Unlock monitor 2 and span across all monitors
+        wpSvc.ToggleScreenLock(2);
+        var spanResp = await client.PostAsync(
+            $"{rt.BaseUrl}/api/wallpaper/span",
+            new StringContent(JsonSerializer.Serialize(new { path = spanPath }), Encoding.UTF8, "application/json"));
+        Assert.True(spanResp.IsSuccessStatusCode);
+        Assert.NotNull(wpSvc.GetMonitor(1)!.CurrentWallpaperPath);
+        Assert.NotNull(wpSvc.GetMonitor(2)!.CurrentWallpaperPath);
+        Assert.NotNull(wpSvc.GetMonitor(3)!.CurrentWallpaperPath);
+        Assert.NotEqual(wpPath, wpSvc.GetMonitor(1)!.CurrentWallpaperPath);
+
+        // Reject UNC and .exe on both apply-all and span
+        string exePath = Path.Combine(_tempDir, "evil.exe");
+        await File.WriteAllBytesAsync(exePath, [0x4D, 0x5A]);
+
+        foreach (string endpoint in new[] { "/api/wallpaper/apply-all", "/api/wallpaper/span" })
+        {
+            var uncResp = await client.PostAsync(
+                $"{rt.BaseUrl}{endpoint}",
+                new StringContent(JsonSerializer.Serialize(new { path = @"\\server\share\x.png" }), Encoding.UTF8, "application/json"));
+            Assert.Equal(HttpStatusCode.BadRequest, uncResp.StatusCode);
+
+            var exeResp = await client.PostAsync(
+                $"{rt.BaseUrl}{endpoint}",
+                new StringContent(JsonSerializer.Serialize(new { path = exePath }), Encoding.UTF8, "application/json"));
+            Assert.Equal(HttpStatusCode.BadRequest, exeResp.StatusCode);
+        }
+
+        h.Api.Stop();
+    }
 }

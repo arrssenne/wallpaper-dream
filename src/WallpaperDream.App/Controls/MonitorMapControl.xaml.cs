@@ -27,6 +27,8 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
 
     public event Action<int>? MonitorSelected;
     public event Action<int>? MonitorLockToggled;
+    public event Action<int, string>? FileDroppedOnMonitor;
+    public event Action<int, string>? MonitorActionRequested;
 
     public bool UseCardLayout
     {
@@ -264,6 +266,7 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
                 UpdateSelectionVisuals();
                 MonitorSelected?.Invoke(monIdx);
             };
+            AttachCardDragDropAndMenu(card, mon, selectedBorderBrush);
 
             _visualsByMonitor[monIdx] = (card, badge);
             container.Children.Add(card);
@@ -463,6 +466,7 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
                 UpdateSelectionVisuals();
                 MonitorSelected?.Invoke(monIdx);
             };
+            AttachCardDragDropAndMenu(card, mon, selectedBorderBrush);
 
             _visualsByMonitor[monIdx] = (card, badge);
             Canvas.SetLeft(card, x);
@@ -474,6 +478,80 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
                 _ = LoadMonitorThumbnailAsync(thumbSource, previewImg, ct);
             }
         }
+    }
+
+    private void AttachCardDragDropAndMenu(Border card, MonitorInfo mon, Brush emeraldBrush)
+    {
+        card.AllowDrop = true;
+        card.PreviewDragOver += (_, ev) =>
+        {
+            string? file = GetFirstSupportedDroppedFile(ev.Data);
+            if (file is not null)
+            {
+                ev.Effects = System.Windows.DragDropEffects.Copy;
+                card.BorderBrush = emeraldBrush;
+                card.BorderThickness = new Thickness(3);
+            }
+            else
+            {
+                ev.Effects = System.Windows.DragDropEffects.None;
+            }
+            ev.Handled = true;
+        };
+        card.DragLeave += (_, _) => UpdateSelectionVisuals();
+        card.Drop += (_, ev) =>
+        {
+            string? file = GetFirstSupportedDroppedFile(ev.Data);
+            UpdateSelectionVisuals();
+            if (file is not null)
+            {
+                ev.Handled = true;
+                FileDroppedOnMonitor?.Invoke(mon.Index, file);
+            }
+        };
+
+        var cm = new System.Windows.Controls.ContextMenu();
+        card.ContextMenu = cm;
+        card.ContextMenuOpening += (_, _) => PopulateMonitorContextMenu(cm, mon);
+    }
+
+    private void PopulateMonitorContextMenu(System.Windows.Controls.ContextMenu cm, MonitorInfo mon)
+    {
+        cm.Items.Clear();
+        int monIdx = mon.Index;
+
+        void AddItem(string header, string actionKey, bool isEnabled = true)
+        {
+            var mi = new System.Windows.Controls.MenuItem
+            {
+                Header = header,
+                IsEnabled = isEnabled
+            };
+            mi.Click += (_, _) => MonitorActionRequested?.Invoke(monIdx, actionKey);
+            cm.Items.Add(mi);
+        }
+
+        AddItem(Loc.T("🎲 Random (active folder)", "🎲 Aléatoire (dossier actif)"), "random");
+        AddItem(Loc.T("⏮ Previous wallpaper", "⏮ Fond précédent"), "prev");
+        AddItem(Loc.T("⏭ Next wallpaper", "⏭ Fond suivant"), "next");
+        cm.Items.Add(new System.Windows.Controls.Separator());
+        AddItem(Loc.T("🖼️ Open Quick Picker", "🖼️ Ouvrir le sélecteur rapide"), "picker");
+        AddItem(Loc.T("🛡️ SFW wallpaper (this screen)", "🛡️ Fond SFW (cet écran)"), "sfw");
+        AddItem(
+            mon.IsLocked
+                ? Loc.T("🔓 Unlock this screen", "🔓 Déverrouiller cet écran")
+                : Loc.T("🔒 Lock this screen", "🔒 Verrouiller cet écran"),
+            "lock");
+        cm.Items.Add(new System.Windows.Controls.Separator());
+        bool hasCurrent = !string.IsNullOrWhiteSpace(mon.CurrentWallpaperPath) && File.Exists(mon.CurrentWallpaperPath);
+        AddItem(Loc.T("📂 Open current image in Explorer", "📂 Ouvrir l'image actuelle dans l'Explorateur"), "explorer", hasCurrent);
+    }
+
+    private static string? GetFirstSupportedDroppedFile(System.Windows.IDataObject data)
+    {
+        if (!data.GetDataPresent(System.Windows.DataFormats.FileDrop)) return null;
+        if (data.GetData(System.Windows.DataFormats.FileDrop) is not string[] files) return null;
+        return files.FirstOrDefault(f => !string.IsNullOrWhiteSpace(f) && File.Exists(f) && ImageProcessingService.IsSupportedImage(f));
     }
 
     private System.Windows.Controls.Button CreateLockButton(

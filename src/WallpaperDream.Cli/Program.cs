@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net.Http;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.Json;
 
 namespace WallpaperDream.Cli;
@@ -25,6 +26,7 @@ internal static class Program
         var argList = args.ToList();
         int? explicitPort = null;
         string? explicitToken = null;
+        string? customDataDir = null;
         for (int i = 0; i < argList.Count - 1;)
         {
             if (argList[i].Equals("--port", StringComparison.OrdinalIgnoreCase) &&
@@ -42,6 +44,13 @@ internal static class Program
                 continue;
             }
 
+            if (argList[i].Equals("--data-dir", StringComparison.OrdinalIgnoreCase))
+            {
+                customDataDir = argList[i + 1];
+                argList.RemoveRange(i, 2);
+                continue;
+            }
+
             i++;
         }
 
@@ -52,7 +61,7 @@ internal static class Program
             return 0;
         }
 
-        var (resolvedPort, resolvedToken) = ResolveActiveRuntime();
+        var (resolvedPort, resolvedToken) = ResolveActiveRuntime(customDataDir);
         int port = explicitPort ?? resolvedPort;
         string? token = !string.IsNullOrWhiteSpace(explicitToken) ? explicitToken : resolvedToken;
         string baseUrl = $"http://127.0.0.1:{port}";
@@ -159,6 +168,21 @@ internal static class Program
                     return await SendAsync(HttpMethod.Post, $"{baseUrl}/api/wallpaper/lock/{Uri.EscapeDataString(argList[1])}{query}", token);
                 }
 
+                case "apply-all":
+                case "span":
+                {
+                    if (argList.Count < 2 || string.IsNullOrWhiteSpace(argList[1]))
+                    {
+                        Console.Error.WriteLine($"Usage : wallctl {cmd} <path>");
+                        return 2;
+                    }
+
+                    string fullPath = Path.GetFullPath(argList[1]);
+                    string route = cmd == "span" ? "/api/wallpaper/span" : "/api/wallpaper/apply-all";
+                    string jsonBody = JsonSerializer.Serialize(new { path = fullPath });
+                    return await SendAsync(HttpMethod.Post, $"{baseUrl}{route}", token, jsonBody);
+                }
+
                 case "scene":
                 {
                     if (argList.Count < 2)
@@ -251,7 +275,7 @@ internal static class Program
         }
     }
 
-    private static async Task<int> SendAsync(HttpMethod method, string url, string? token)
+    private static async Task<int> SendAsync(HttpMethod method, string url, string? token, string? jsonBody = null)
     {
         using var req = new HttpRequestMessage(method, url);
         if (!string.IsNullOrWhiteSpace(token))
@@ -261,7 +285,9 @@ internal static class Program
 
         if (method == HttpMethod.Post)
         {
-            req.Content = new StringContent(string.Empty);
+            req.Content = jsonBody is not null
+                ? new StringContent(jsonBody, Encoding.UTF8, "application/json")
+                : new StringContent(string.Empty);
         }
 
         using var resp = await Http.SendAsync(req);
@@ -273,16 +299,18 @@ internal static class Program
         return resp.IsSuccessStatusCode ? 0 : 1;
     }
 
-    private static (int Port, string? Token) ResolveActiveRuntime()
+    private static (int Port, string? Token) ResolveActiveRuntime(string? customDataDir)
     {
-        string[] candidates =
-        [
-            Path.Combine(AppContext.BaseDirectory, "runtime.json"),
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "WallpaperDream",
-                "runtime.json")
-        ];
+        var candidates = new List<string>();
+        if (!string.IsNullOrWhiteSpace(customDataDir))
+        {
+            candidates.Add(Path.Combine(customDataDir, "runtime.json"));
+        }
+        candidates.Add(Path.Combine(AppContext.BaseDirectory, "runtime.json"));
+        candidates.Add(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "WallpaperDream",
+            "runtime.json"));
 
         foreach (string path in candidates)
         {
@@ -345,6 +373,8 @@ internal static class Program
               wallctl prev <screen>
               wallctl next <screen>
               wallctl lock <screen> [on|off]
+              wallctl apply-all <path>
+              wallctl span <path>
               wallctl scene list
               wallctl scene apply <name|id>
               wallctl scene save <name>
@@ -354,8 +384,9 @@ internal static class Program
               wallctl timer pause | resume | toggle
 
             Options :
-              --port <n>      Forcer le port API (sinon lecture automatique de runtime.json / 8771)
-              --token <tok>   Forcer le jeton API (sinon lecture automatique de runtime.json)
+              --port <n>         Forcer le port API (sinon lecture automatique de runtime.json / 8771)
+              --token <tok>      Forcer le jeton API (sinon lecture automatique de runtime.json)
+              --data-dir <path>  Dossier de données personnalisé pour localiser runtime.json
             """);
     }
 }

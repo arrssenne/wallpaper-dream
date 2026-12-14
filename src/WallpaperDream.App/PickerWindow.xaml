@@ -237,6 +237,20 @@
                                                                    Foreground="#EEF2FF" />
                                                     </Border>
                                                 </StackPanel>
+                                                <Border Visibility="{Binding FavoriteBadgeVisibility}"
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Bottom"
+                                                        Margin="5"
+                                                        Background="#CC451A03"
+                                                        BorderBrush="#F59E0B"
+                                                        BorderThickness="1"
+                                                        CornerRadius="4"
+                                                        Padding="4,1"
+                                                        IsHitTestVisible="False">
+                                                    <TextBlock Text="⭐"
+                                                               FontSize="10"
+                                                               Foreground="#FEF3C7" />
+                                                </Border>
                                                 <Button Content="🔍"
                                                         Width="28"
                                                         Height="26"

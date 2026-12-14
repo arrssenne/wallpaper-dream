@@ -70,9 +70,12 @@
     <sys:String x:Key="S_Screen_CursorNext">🔁 Curseur suivant</sys:String>
     <sys:String x:Key="S_Screen_CursorPrev">⏮ Curseur précédent</sys:String>
     <sys:String x:Key="S_Screen_OpenExplorerTip">Ouvrir dans l'Explorateur</sys:String>
+    <sys:String x:Key="S_Screen_LockBtn">🔒 Verrouiller</sys:String>
     <sys:String x:Key="S_Folders_Title">Dossiers sources de l'écran</sys:String>
     <sys:String x:Key="S_Folders_Subtitle">Ajoute autant de dossiers que tu veux (Jour, Nuit, Favoris). Clique sur « 🖼️ Images » pour choisir un fond dans un dossier.</sys:String>
     <sys:String x:Key="S_Folders_AddBtn">＋ Ajouter un dossier</sys:String>
+    <sys:String x:Key="S_Folders_CopyTo">📋 Copier vers...</sys:String>
+    <sys:String x:Key="S_Folders_CopyToTip">Copier la liste de dossiers vers un autre écran</sys:String>
     <sys:String x:Key="S_Folder_ActiveBadge">Actif</sys:String>
     <sys:String x:Key="S_Folder_Subdirs">Sous-dossiers</sys:String>
     <sys:String x:Key="S_Folder_ImagesBtn">🖼️ Images</sys:String>
@@ -107,7 +110,7 @@
     <sys:String x:Key="S_Api_TestBtn">Tester</sys:String>
     <sys:String x:Key="S_Api_SearchLabel">Filtrer :</sys:String>
     <sys:String x:Key="S_Api_SearchClear">Effacer</sys:String>
-    <sys:String x:Key="S_Api_TokenNote">Sécurité locale : l'API HTTP exige un jeton par session lu dans runtime.json (wallctl.exe le gère automatiquement).</sys:String>
+    <sys:String x:Key="S_Api_TokenNote">Sécurité locale : l'API HTTP exige l'en-tête X-WallpaperDream-Token lu dans runtime.json (wallctl.exe le gère automatiquement).</sys:String>
 
     <!-- Onglet 4 : Paramètres -->
     <sys:String x:Key="S_Settings_LangTitle">Langue / Language</sys:String>
@@ -129,6 +132,8 @@
     <sys:String x:Key="S_Settings_GlobalTimer">Minuterie globale (tous les écrans) toutes les</sys:String>
     <sys:String x:Key="S_Settings_Minutes">minutes</sys:String>
     <sys:String x:Key="S_Settings_ApplyTimer">Appliquer minuterie</sys:String>
+    <sys:String x:Key="S_Settings_PauseFullscreen">🎮 Pause auto de la minuterie en jeu / vidéo plein écran</sys:String>
+    <sys:String x:Key="S_Settings_PauseFullscreenTip">Détecte les jeux Direct3D ou vidéos plein écran pour éviter toute micro-saccade</sys:String>
     <sys:String x:Key="S_Settings_SafeTitle">Mode SFW — Fonds de base par écran</sys:String>
     <sys:String x:Key="S_Settings_SafeDesc">Choisis une image de base pour chaque écran détecté. Un clic sur « 🛡️ Mode SFW » (ou raccourci / Stream Deck) bascule ces fonds sur tous tes écrans.</sys:String>
     <sys:String x:Key="S_Settings_SafePreviewTip">Agrandir l'image de base actuelle</sys:String>
@@ -144,9 +149,18 @@
     <sys:String x:Key="S_Settings_ScenesUpdate">📸 Mettre à jour</sys:String>
     <sys:String x:Key="S_Settings_ScenesRename">Renommer</sys:String>
     <sys:String x:Key="S_Settings_ScenesEmpty">Aucune scène enregistrée.</sys:String>
+    <sys:String x:Key="S_Settings_ScheduleTitle">Planification horaire (Jour / Nuit)</sys:String>
+    <sys:String x:Key="S_Settings_ScheduleDesc">Change automatiquement de dossier, applique une scène ou active le mode SFW selon l'heure.</sys:String>
+    <sys:String x:Key="S_Settings_ScheduleEnable">Activer la planification horaire</sys:String>
+    <sys:String x:Key="S_Settings_ScheduleAdd">+ Ajouter une règle</sys:String>
+    <sys:String x:Key="S_Settings_ScheduleEmpty">Aucune règle horaire (ex. 07:00 Jour, 20:00 Nuit).</sys:String>
+    <sys:String x:Key="S_Settings_ScheduleRunNow">▶ Tester</sys:String>
     <sys:String x:Key="S_Settings_StorageTitle">Stockage portable &amp; Cache</sys:String>
     <sys:String x:Key="S_Settings_OpenData">📂 Ouvrir le dossier des données</sys:String>
     <sys:String x:Key="S_Settings_ClearCache">🧹 Vider le cache (miniatures &amp; rendus)</sys:String>
+    <sys:String x:Key="S_Settings_ExportProfile">📤 Exporter profil...</sys:String>
+    <sys:String x:Key="S_Settings_ImportProfile">📥 Importer profil...</sys:String>
+    <sys:String x:Key="S_Settings_ClearBlacklist">Vider la liste noire</sys:String>
     <sys:String x:Key="S_Settings_AboutTitle">À propos de Wallpaper Dream</sys:String>
     <sys:String x:Key="S_Settings_AboutDesc">Gestionnaire multi-écrans natif Windows (.NET 9 WPF) — Made by Arrssenne</sys:String>
     <sys:String x:Key="S_Settings_AboutHint">Cliquer sur (X) masque l'application dans le System Tray. Utilise « Quitter » pour fermer complètement.</sys:String>
@@ -176,6 +190,9 @@
     <sys:String x:Key="S_Picker_BadgeSfw">SFW</sys:String>
     <sys:String x:Key="S_Picker_SafeBannerDefault">Mode SFW : clique sur une image pour la définir comme fond de base.</sys:String>
     <sys:String x:Key="S_Picker_StatusDefault">Clic gauche : appliquer immédiatement • Clic droit : options • Échap : fermer</sys:String>
+    <sys:String x:Key="S_Picker_TabFavorites">⭐ Favoris</sys:String>
+    <sys:String x:Key="S_Picker_ApplyAllUnlocked">Appliquer sur tous les écrans (déverrouillés)</sys:String>
+    <sys:String x:Key="S_Picker_ApplySpan">Étendre en panoramique sur tous les écrans</sys:String>
 
     <!-- ImagePreviewWindow -->
     <sys:String x:Key="S_Preview_Title">Wallpaper Dream — Aperçu grand format</sys:String>
@@ -188,6 +205,10 @@
     <sys:String x:Key="S_Preview_ZoomInTip">Zoomer</sys:String>
     <sys:String x:Key="S_Preview_Loading">Chargement en pleine résolution...</sys:String>
     <sys:String x:Key="S_Preview_Hint">Molette : zoomer • Cliquer-glisser : déplacer • Flèches ←/→ : changer d'image • Échap : fermer</sys:String>
+    <sys:String x:Key="S_Preview_FavTip">Ajouter / retirer des favoris (⭐)</sys:String>
+    <sys:String x:Key="S_Preview_BlacklistTip">Masquer de l'aléatoire (Ne plus afficher)</sys:String>
+    <sys:String x:Key="S_Preview_RecycleTip">Envoyer le fichier à la Corbeille Windows</sys:String>
+    <sys:String x:Key="S_Preview_ExplorerTip">Afficher dans l'Explorateur Windows</sys:String>
 
     <!-- AboutWindow -->
     <sys:String x:Key="S_About_WinTitle">À propos — Wallpaper Dream</sys:String>

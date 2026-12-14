@@ -40,224 +40,364 @@ public sealed class ImageProcessingService
 
     public async Task<string?> GetOrCreateThumbnailAsync(string sourcePath, int maxWidth = 640, CancellationToken ct = default)
     {
-        if (!File.Exists(sourcePath) || !IsSupportedImage(sourcePath))
+        if (!IsSupportedImage(sourcePath))
         {
             return null;
         }
 
-        var fi = new FileInfo(sourcePath);
-        string key = ComputeSha256Hex($"{sourcePath}|{fi.LastWriteTimeUtc.Ticks}|{fi.Length}|{maxWidth}|v2");
-        string thumbPath = Path.Combine(_paths.ThumbnailsDirectory, key + ".jpg");
-
-        if (File.Exists(thumbPath))
+        return await Task.Run(async () =>
         {
-            TouchFileBestEffort(thumbPath);
-            return thumbPath;
-        }
+            if (!File.Exists(sourcePath))
+            {
+                return null;
+            }
 
-        var gate = GetPathLock(thumbPath);
-        await gate.WaitAsync(ct);
-        string? tmp = null;
-        try
-        {
+            var fi = new FileInfo(sourcePath);
+            string key = ComputeSha256Hex($"{sourcePath}|{fi.LastWriteTimeUtc.Ticks}|{fi.Length}|{maxWidth}|v2");
+            string thumbPath = Path.Combine(_paths.ThumbnailsDirectory, key + ".jpg");
+
             if (File.Exists(thumbPath))
             {
                 TouchFileBestEffort(thumbPath);
                 return thumbPath;
             }
 
-            _paths.EnsureDirectories();
-            using Image image = await Image.LoadAsync(sourcePath, ct);
-            image.Mutate(ctx =>
+            var gate = GetPathLock(thumbPath);
+            await gate.WaitAsync(ct).ConfigureAwait(false);
+            string? tmp = null;
+            try
             {
-                ctx.AutoOrient();
-                ctx.Resize(new ResizeOptions
+                if (File.Exists(thumbPath))
                 {
-                    Mode = ResizeMode.Max,
-                    Size = new Size(maxWidth, maxWidth),
-                    Sampler = KnownResamplers.Lanczos3
+                    TouchFileBestEffort(thumbPath);
+                    return thumbPath;
+                }
+
+                _paths.EnsureDirectories();
+                using Image image = await Image.LoadAsync(sourcePath, ct).ConfigureAwait(false);
+                image.Mutate(ctx =>
+                {
+                    ctx.AutoOrient();
+                    ctx.Resize(new ResizeOptions
+                    {
+                        Mode = ResizeMode.Max,
+                        Size = new Size(maxWidth, maxWidth),
+                        Sampler = KnownResamplers.Lanczos3
+                    });
                 });
-            });
 
-            tmp = $"{thumbPath}.{Guid.NewGuid():N}.tmp";
-            await image.SaveAsJpegAsync(tmp, new JpegEncoder { Quality = 92 }, ct);
-            File.Move(tmp, thumbPath, overwrite: true);
+                tmp = $"{thumbPath}.{Guid.NewGuid():N}.tmp";
+                await image.SaveAsJpegAsync(tmp, new JpegEncoder { Quality = 92 }, ct).ConfigureAwait(false);
+                File.Move(tmp, thumbPath, overwrite: true);
 
-            if (Interlocked.Increment(ref _thumbWriteCount) % 25 == 0)
-            {
-                CleanupOldThumbnails(maxKeep: 500, maxBytes: 160L * 1024 * 1024);
+                if (Interlocked.Increment(ref _thumbWriteCount) % 25 == 0)
+                {
+                    CleanupOldThumbnails(maxKeep: 500, maxBytes: 160L * 1024 * 1024);
+                }
+
+                return thumbPath;
             }
-
-            return thumbPath;
-        }
-        catch
-        {
-            CleanupTempFileBestEffort(tmp);
-            return null;
-        }
-        finally
-        {
-            gate.Release();
-        }
+            catch
+            {
+                CleanupTempFileBestEffort(tmp);
+                return null;
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }, ct).ConfigureAwait(false);
     }
 
-    public async Task<string> PrepareWallpaperForMonitorAsync(
+    public Task<string> PrepareWallpaperForMonitorAsync(
         string sourcePath,
         MonitorInfo monitor,
         FitMode fitMode,
         string backgroundHex,
         bool forcePreRender = false,
         bool ambientBlurFill = false,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        IEnumerable<string?>? protectedRenderedPaths = null)
     {
-        if (!File.Exists(sourcePath))
+        return Task.Run(async () =>
         {
-            throw new FileNotFoundException(Loc.T("Image not found.", "Image introuvable."), sourcePath);
-        }
+            if (!File.Exists(sourcePath))
+            {
+                throw new FileNotFoundException(Loc.T("Image not found.", "Image introuvable."), sourcePath);
+            }
 
-        string ext = Path.GetExtension(sourcePath);
-        bool isNative = WindowsNativeExtensions.Contains(ext);
-        bool hasNonNormalExif = HasNonNormalExifOrientation(sourcePath);
+            string ext = Path.GetExtension(sourcePath);
+            bool isNative = WindowsNativeExtensions.Contains(ext);
+            bool hasNonNormalExif = HasNonNormalExifOrientation(sourcePath);
 
-        // If native format, no EXIF orientation issue, Fill mode, and not forced to pre-render, pass original directly
-        if (isNative && !hasNonNormalExif && fitMode == FitMode.Fill && !forcePreRender && !ambientBlurFill)
-        {
-            return sourcePath;
-        }
+            // If native format, no EXIF orientation issue, Fill mode, and not forced to pre-render, pass original directly
+            if (isNative && !hasNonNormalExif && fitMode == FitMode.Fill && !forcePreRender && !ambientBlurFill)
+            {
+                return sourcePath;
+            }
 
-        var fi = new FileInfo(sourcePath);
-        string key = ComputeSha256Hex(
-            $"{sourcePath}|{fi.LastWriteTimeUtc.Ticks}|{fi.Length}|{monitor.Width}x{monitor.Height}|{fitMode}|{backgroundHex}|blur={ambientBlurFill}|trim3");
-        string renderedPath = Path.Combine(_paths.RenderedDirectory, key + ".jpg");
+            var fi = new FileInfo(sourcePath);
+            string key = ComputeSha256Hex(
+                $"{sourcePath}|{fi.LastWriteTimeUtc.Ticks}|{fi.Length}|{monitor.Width}x{monitor.Height}|{fitMode}|{backgroundHex}|blur={ambientBlurFill}|trim3");
+            string renderedPath = Path.Combine(_paths.RenderedDirectory, key + ".jpg");
 
-        if (File.Exists(renderedPath))
-        {
-            TouchFileBestEffort(renderedPath);
-            return renderedPath;
-        }
-
-        var gate = GetPathLock(renderedPath);
-        await gate.WaitAsync(ct);
-        string? tmp = null;
-        try
-        {
             if (File.Exists(renderedPath))
             {
                 TouchFileBestEffort(renderedPath);
                 return renderedPath;
             }
 
-            _paths.EnsureDirectories();
-            Color bgColor = ParseHexColor(backgroundHex);
+            var gate = GetPathLock(renderedPath);
+            await gate.WaitAsync(ct).ConfigureAwait(false);
+            string? tmp = null;
+            try
+            {
+                if (File.Exists(renderedPath))
+                {
+                    TouchFileBestEffort(renderedPath);
+                    return renderedPath;
+                }
 
-            using Image<Rgba32> src = await Image.LoadAsync<Rgba32>(sourcePath, ct);
+                _paths.EnsureDirectories();
+                Color bgColor = ParseHexColor(backgroundHex);
+
+                using Image<Rgba32> src = await Image.LoadAsync<Rgba32>(sourcePath, ct).ConfigureAwait(false);
+                src.Mutate(ctx => ctx.AutoOrient());
+
+                bool trimmedBakedBars = false;
+                if (fitMode == FitMode.Fit || fitMode == FitMode.Center || ambientBlurFill)
+                {
+                    trimmedBakedBars = TryTrimBlackLetterboxBars(src);
+                }
+
+                FitMode effectiveMode = (fitMode == FitMode.Fill && ambientBlurFill && trimmedBakedBars)
+                    ? FitMode.Fit
+                    : fitMode;
+
+                int targetW = Math.Max(1, monitor.Width);
+                int targetH = Math.Max(1, monitor.Height);
+
+                using var canvas = new Image<Rgba32>(targetW, targetH, bgColor);
+
+                if (ambientBlurFill && (effectiveMode == FitMode.Fit || effectiveMode == FitMode.Center))
+                {
+                    int blurW = Math.Max(64, targetW / 4);
+                    int blurH = Math.Max(64, targetH / 4);
+                    using var ambient = src.Clone(ctx =>
+                    {
+                        ctx.Resize(new ResizeOptions
+                        {
+                            Size = new Size(blurW, blurH),
+                            Mode = ResizeMode.Crop,
+                            Sampler = KnownResamplers.Bicubic
+                        });
+                        ctx.GaussianBlur(7f);
+                        ctx.Brightness(0.72f);
+                        ctx.Saturate(1.15f);
+                        ctx.Resize(new ResizeOptions
+                        {
+                            Size = new Size(targetW, targetH),
+                            Mode = ResizeMode.Stretch,
+                            Sampler = KnownResamplers.Bicubic
+                        });
+                    });
+                    canvas.Mutate(ctx => ctx.DrawImage(ambient, new Point(0, 0), 1f));
+                }
+
+                switch (effectiveMode)
+                {
+                    case FitMode.Fill:
+                        src.Mutate(ctx => ctx.Resize(new ResizeOptions
+                        {
+                            Size = new Size(targetW, targetH),
+                            Mode = ResizeMode.Crop,
+                            Sampler = KnownResamplers.Lanczos3
+                        }));
+                        canvas.Mutate(ctx => ctx.DrawImage(src, new Point(0, 0), 1f));
+                        break;
+
+                    case FitMode.Fit:
+                        src.Mutate(ctx => ctx.Resize(new ResizeOptions
+                        {
+                            Size = new Size(targetW, targetH),
+                            Mode = ResizeMode.Max,
+                            Sampler = KnownResamplers.Lanczos3
+                        }));
+                        int fitX = (targetW - src.Width) / 2;
+                        int fitY = (targetH - src.Height) / 2;
+                        canvas.Mutate(ctx => ctx.DrawImage(src, new Point(fitX, fitY), 1f));
+                        break;
+
+                    case FitMode.Stretch:
+                        src.Mutate(ctx => ctx.Resize(new ResizeOptions
+                        {
+                            Size = new Size(targetW, targetH),
+                            Mode = ResizeMode.Stretch,
+                            Sampler = KnownResamplers.Lanczos3
+                        }));
+                        canvas.Mutate(ctx => ctx.DrawImage(src, new Point(0, 0), 1f));
+                        break;
+
+                    case FitMode.Center:
+                        int srcX = Math.Max(0, (src.Width - targetW) / 2);
+                        int srcY = Math.Max(0, (src.Height - targetH) / 2);
+                        int copyW = Math.Min(src.Width, targetW);
+                        int copyH = Math.Min(src.Height, targetH);
+                        if (src.Width > targetW || src.Height > targetH)
+                        {
+                            src.Mutate(ctx => ctx.Crop(new Rectangle(srcX, srcY, copyW, copyH)));
+                        }
+                        int dstX = (targetW - src.Width) / 2;
+                        int dstY = (targetH - src.Height) / 2;
+                        canvas.Mutate(ctx => ctx.DrawImage(src, new Point(dstX, dstY), 1f));
+                        break;
+                }
+
+                tmp = $"{renderedPath}.{Guid.NewGuid():N}.tmp";
+                await canvas.SaveAsJpegAsync(tmp, new JpegEncoder { Quality = 95 }, ct).ConfigureAwait(false);
+                File.Move(tmp, renderedPath, overwrite: true);
+
+                CleanupOldRenderedFiles(maxKeep: 60, protectedRenderedPaths);
+                return renderedPath;
+            }
+            catch
+            {
+                CleanupTempFileBestEffort(tmp);
+                throw;
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }, ct);
+    }
+
+    public async Task<Dictionary<int, string>> PreparePanoramicSlicesAsync(
+        string sourcePath,
+        IReadOnlyList<MonitorInfo> targets,
+        IEnumerable<string?>? protectedRenderedPaths = null,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(targets);
+
+        return await Task.Run(async () =>
+        {
+            if (!File.Exists(sourcePath))
+            {
+                throw new FileNotFoundException(Loc.T("Image not found.", "Image introuvable."), sourcePath);
+            }
+
+            if (targets.Count == 0)
+            {
+                throw new ArgumentException(
+                    Loc.T("At least one target monitor is required.", "Au moins un moniteur cible est requis."),
+                    nameof(targets));
+            }
+
+            int minX = targets.Min(m => m.X);
+            int minY = targets.Min(m => m.Y);
+            int maxX = targets.Max(m => m.X + m.Width);
+            int maxY = targets.Max(m => m.Y + m.Height);
+            int totalW = Math.Max(1, maxX - minX);
+            int totalH = Math.Max(1, maxY - minY);
+
+            string layoutSig = string.Join(";",
+                targets.OrderBy(m => m.Index)
+                       .Select(m => $"{m.Index}:{m.X},{m.Y},{m.Width}x{m.Height}"));
+            var fi = new FileInfo(sourcePath);
+            string hash = ComputeSha256Hex(
+                $"{sourcePath}|{fi.LastWriteTimeUtc.Ticks}|{fi.Length}|{layoutSig}|span1");
+
+            var result = new Dictionary<int, string>(targets.Count);
+            var missing = new List<(MonitorInfo Monitor, string OutPath)>();
+            foreach (var mon in targets)
+            {
+                string outPath = Path.Combine(_paths.RenderedDirectory, $"span_{hash}_m{mon.Index}.jpg");
+                result[mon.Index] = outPath;
+                if (File.Exists(outPath))
+                {
+                    TouchFileBestEffort(outPath);
+                }
+                else
+                {
+                    missing.Add((mon, outPath));
+                }
+            }
+
+            if (missing.Count == 0)
+            {
+                return result;
+            }
+
+            _paths.EnsureDirectories();
+            using Image<Rgba32> src = await Image.LoadAsync<Rgba32>(sourcePath, ct).ConfigureAwait(false);
             src.Mutate(ctx => ctx.AutoOrient());
 
-            bool trimmedBakedBars = false;
-            if (fitMode == FitMode.Fit || fitMode == FitMode.Center || ambientBlurFill)
+            int srcW = src.Width;
+            int srcH = src.Height;
+
+            double scale = Math.Max(totalW / (double)srcW, totalH / (double)srcH);
+            double drawnW = totalW / scale;
+            double drawnH = totalH / scale;
+            double cropOriginX = (srcW - drawnW) / 2.0;
+            double cropOriginY = (srcH - drawnH) / 2.0;
+
+            foreach (var (mon, outPath) in missing)
             {
-                trimmedBakedBars = TryTrimBlackLetterboxBars(src);
-            }
+                ct.ThrowIfCancellationRequested();
 
-            FitMode effectiveMode = (fitMode == FitMode.Fill && ambientBlurFill && trimmedBakedBars)
-                ? FitMode.Fit
-                : fitMode;
-
-            int targetW = Math.Max(1, monitor.Width);
-            int targetH = Math.Max(1, monitor.Height);
-
-            using var canvas = new Image<Rgba32>(targetW, targetH, bgColor);
-
-            if (ambientBlurFill && (effectiveMode == FitMode.Fit || effectiveMode == FitMode.Center))
-            {
-                int blurW = Math.Max(64, targetW / 4);
-                int blurH = Math.Max(64, targetH / 4);
-                using var ambient = src.Clone(ctx =>
+                var gate = GetPathLock(outPath);
+                await gate.WaitAsync(ct).ConfigureAwait(false);
+                string? tmp = null;
+                try
                 {
-                    ctx.Resize(new ResizeOptions
+                    if (File.Exists(outPath))
                     {
-                        Size = new Size(blurW, blurH),
-                        Mode = ResizeMode.Crop,
-                        Sampler = KnownResamplers.Bicubic
-                    });
-                    ctx.GaussianBlur(7f);
-                    ctx.Brightness(0.72f);
-                    ctx.Saturate(1.15f);
-                    ctx.Resize(new ResizeOptions
-                    {
-                        Size = new Size(targetW, targetH),
-                        Mode = ResizeMode.Stretch,
-                        Sampler = KnownResamplers.Bicubic
-                    });
-                });
-                canvas.Mutate(ctx => ctx.DrawImage(ambient, new Point(0, 0), 1f));
-            }
-
-            switch (effectiveMode)
-            {
-                case FitMode.Fill:
-                    src.Mutate(ctx => ctx.Resize(new ResizeOptions
-                    {
-                        Size = new Size(targetW, targetH),
-                        Mode = ResizeMode.Crop,
-                        Sampler = KnownResamplers.Lanczos3
-                    }));
-                    canvas.Mutate(ctx => ctx.DrawImage(src, new Point(0, 0), 1f));
-                    break;
-
-                case FitMode.Fit:
-                    src.Mutate(ctx => ctx.Resize(new ResizeOptions
-                    {
-                        Size = new Size(targetW, targetH),
-                        Mode = ResizeMode.Max,
-                        Sampler = KnownResamplers.Lanczos3
-                    }));
-                    int fitX = (targetW - src.Width) / 2;
-                    int fitY = (targetH - src.Height) / 2;
-                    canvas.Mutate(ctx => ctx.DrawImage(src, new Point(fitX, fitY), 1f));
-                    break;
-
-                case FitMode.Stretch:
-                    src.Mutate(ctx => ctx.Resize(new ResizeOptions
-                    {
-                        Size = new Size(targetW, targetH),
-                        Mode = ResizeMode.Stretch,
-                        Sampler = KnownResamplers.Lanczos3
-                    }));
-                    canvas.Mutate(ctx => ctx.DrawImage(src, new Point(0, 0), 1f));
-                    break;
-
-                case FitMode.Center:
-                    int srcX = Math.Max(0, (src.Width - targetW) / 2);
-                    int srcY = Math.Max(0, (src.Height - targetH) / 2);
-                    int copyW = Math.Min(src.Width, targetW);
-                    int copyH = Math.Min(src.Height, targetH);
-                    if (src.Width > targetW || src.Height > targetH)
-                    {
-                        src.Mutate(ctx => ctx.Crop(new Rectangle(srcX, srcY, copyW, copyH)));
+                        TouchFileBestEffort(outPath);
+                        continue;
                     }
-                    int dstX = (targetW - src.Width) / 2;
-                    int dstY = (targetH - src.Height) / 2;
-                    canvas.Mutate(ctx => ctx.DrawImage(src, new Point(dstX, dstY), 1f));
-                    break;
+
+                    int monW = Math.Max(1, mon.Width);
+                    int monH = Math.Max(1, mon.Height);
+
+                    double fx = cropOriginX + (mon.X - minX) / scale;
+                    double fy = cropOriginY + (mon.Y - minY) / scale;
+                    double fw = monW / scale;
+                    double fh = monH / scale;
+
+                    int rx = Math.Clamp((int)Math.Round(fx), 0, Math.Max(0, srcW - 1));
+                    int ry = Math.Clamp((int)Math.Round(fy), 0, Math.Max(0, srcH - 1));
+                    int rx2 = Math.Clamp((int)Math.Round(fx + fw), rx + 1, srcW);
+                    int ry2 = Math.Clamp((int)Math.Round(fy + fh), ry + 1, srcH);
+                    var srcRect = new Rectangle(rx, ry, Math.Max(1, rx2 - rx), Math.Max(1, ry2 - ry));
+
+                    using var slice = src.Clone(ctx => ctx
+                        .Crop(srcRect)
+                        .Resize(new ResizeOptions
+                        {
+                            Size = new Size(monW, monH),
+                            Mode = ResizeMode.Stretch,
+                            Sampler = KnownResamplers.Lanczos3
+                        }));
+
+                    tmp = $"{outPath}.{Guid.NewGuid():N}.tmp";
+                    await slice.SaveAsJpegAsync(tmp, new JpegEncoder { Quality = 95 }, ct).ConfigureAwait(false);
+                    File.Move(tmp, outPath, overwrite: true);
+                }
+                catch
+                {
+                    CleanupTempFileBestEffort(tmp);
+                    throw;
+                }
+                finally
+                {
+                    gate.Release();
+                }
             }
 
-            tmp = $"{renderedPath}.{Guid.NewGuid():N}.tmp";
-            await canvas.SaveAsJpegAsync(tmp, new JpegEncoder { Quality = 95 }, ct);
-            File.Move(tmp, renderedPath, overwrite: true);
-
-            CleanupOldRenderedFiles(maxKeep: 60);
-            return renderedPath;
-        }
-        catch
-        {
-            CleanupTempFileBestEffort(tmp);
-            throw;
-        }
-        finally
-        {
-            gate.Release();
-        }
+            CleanupOldRenderedFiles(60, (protectedRenderedPaths ?? []).Concat(result.Values));
+            return result;
+        }, ct).ConfigureAwait(false);
     }
 
     public static (int Width, int Height)? TryIdentifyDimensionsCached(string filePath, long lastWriteTicks, long fileSize)
@@ -339,11 +479,28 @@ public sealed class ImageProcessingService
 
     public void ClearCache(IEnumerable<string?>? protectedPaths = null)
     {
-        var keepSet = new HashSet<string>(
-            (protectedPaths ?? []).Where(p => !string.IsNullOrWhiteSpace(p)).Select(p => Path.GetFullPath(p!)),
-            StringComparer.OrdinalIgnoreCase);
+        var keepSet = BuildNormalizedPathSet(protectedPaths);
         ClearDirectory(_paths.ThumbnailsDirectory, null);
         ClearDirectory(_paths.RenderedDirectory, keepSet);
+    }
+
+    private static HashSet<string> BuildNormalizedPathSet(IEnumerable<string?>? paths)
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (paths is null) return set;
+
+        foreach (string? p in paths)
+        {
+            if (string.IsNullOrWhiteSpace(p)) continue;
+            try
+            {
+                set.Add(Path.GetFullPath(p));
+            }
+            catch
+            {
+            }
+        }
+        return set;
     }
 
     private static void ClearDirectory(string dir, HashSet<string>? keepSet)
@@ -425,10 +582,13 @@ public sealed class ImageProcessingService
         }
     }
 
-    private void CleanupOldRenderedFiles(int maxKeep)
+    public void CleanupOldRenderedFiles(int maxKeep, IEnumerable<string?>? protectedPaths = null)
     {
         try
         {
+            if (!Directory.Exists(_paths.RenderedDirectory)) return;
+
+            var keepSet = BuildNormalizedPathSet(protectedPaths);
             var files = new DirectoryInfo(_paths.RenderedDirectory)
                 .GetFiles("*.jpg")
                 .OrderByDescending(f => f.LastWriteTimeUtc)
@@ -437,6 +597,10 @@ public sealed class ImageProcessingService
 
             foreach (var f in files)
             {
+                if (keepSet.Contains(Path.GetFullPath(f.FullName)))
+                {
+                    continue;
+                }
                 try { f.Delete(); } catch { }
             }
         }

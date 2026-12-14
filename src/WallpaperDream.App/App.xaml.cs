@@ -32,15 +32,16 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
+        string? explicitDataDir = GetArgValue(e.Args, "--data-dir");
+
         _singleInstanceMutex = new Mutex(true, SingleInstanceMutexName, out bool createdNew);
         if (!createdNew)
         {
-            SignalExistingInstance();
+            SignalExistingInstance(explicitDataDir);
             Shutdown(0);
             return;
         }
 
-        string? explicitDataDir = GetArgValue(e.Args, "--data-dir");
         int? overridePort = int.TryParse(GetArgValue(e.Args, "--port"), out int p) ? p : null;
         bool startMinimized = e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
 
@@ -214,7 +215,7 @@ public partial class App : System.Windows.Application
         {
             ConfigService.EnsureDefaultHotkeys(
                 _wallpaperService.Config,
-                Math.Max(1, _wallpaperService.Monitors.Count));
+                Math.Max(1, Math.Max(_wallpaperService.Monitors.Count, _wallpaperService.Config.Screens.Count)));
         }
 
         _trayManager?.RebuildMenu();
@@ -381,20 +382,22 @@ public partial class App : System.Windows.Application
         Shutdown(0);
     }
 
-    private static void SignalExistingInstance()
+    private static void SignalExistingInstance(string? customDataDir = null)
     {
         try
         {
             int port = 8771;
             string? token = null;
-            string[] candidates =
-            [
-                System.IO.Path.Combine(AppContext.BaseDirectory, "runtime.json"),
-                System.IO.Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "WallpaperDream",
-                    "runtime.json")
-            ];
+            var candidates = new List<string>();
+            if (!string.IsNullOrWhiteSpace(customDataDir))
+            {
+                candidates.Add(System.IO.Path.Combine(customDataDir, "runtime.json"));
+            }
+            candidates.Add(System.IO.Path.Combine(AppContext.BaseDirectory, "runtime.json"));
+            candidates.Add(System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "WallpaperDream",
+                "runtime.json"));
             foreach (string path in candidates)
             {
                 if (!System.IO.File.Exists(path)) continue;

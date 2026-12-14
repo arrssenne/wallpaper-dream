@@ -88,14 +88,19 @@ public partial class ScreenIdentifyWindow : Window
 
     private static void CenterOnMonitor(ScreenIdentifyWindow win, MonitorInfo monitor)
     {
-        var transform = PresentationSource.FromVisual(win)?.CompositionTarget?.TransformFromDevice
-                        ?? Matrix.Identity;
+        win.UpdateLayout();
+        int cx = monitor.X + (monitor.Width / 2);
+        int cy = monitor.Y + (monitor.Height / 2);
+        var hwnd = new WindowInteropHelper(win).Handle;
 
-        double physicalCenterX = monitor.X + (monitor.Width / 2.0);
-        double physicalCenterY = monitor.Y + (monitor.Height / 2.0);
-        Point dipCenter = transform.Transform(new Point(physicalCenterX, physicalCenterY));
+        if (!WindowInterop.MoveWindowCenteredAtPhysicalPixels(hwnd, cx, cy))
+        {
+            var transform = PresentationSource.FromVisual(win)?.CompositionTarget?.TransformFromDevice
+                            ?? Matrix.Identity;
+            Point dipCenter = transform.Transform(new Point(cx, cy));
 
-        win.Left = dipCenter.X - (win.ActualWidth / 2.0);
-        win.Top = dipCenter.Y - (win.ActualHeight / 2.0);
+            win.Left = dipCenter.X - (win.ActualWidth / 2.0);
+            win.Top = dipCenter.Y - (win.ActualHeight / 2.0);
+        }
     }
 }

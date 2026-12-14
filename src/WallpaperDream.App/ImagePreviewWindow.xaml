@@ -110,6 +110,33 @@
                        VerticalAlignment="Center" />
 
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button x:Name="ExplorerBtn"
+                        Content="📂"
+                        ToolTip="{DynamicResource S_Preview_ExplorerTip}"
+                        Margin="0,0,6,0"
+                        Padding="8,4"
+                        Click="ExplorerBtn_Click" />
+                <Button x:Name="FavoriteBtn"
+                        Content="⭐"
+                        ToolTip="{DynamicResource S_Preview_FavTip}"
+                        Visibility="Collapsed"
+                        Margin="0,0,6,0"
+                        Padding="8,4"
+                        Click="FavoriteBtn_Click" />
+                <Button x:Name="BlacklistBtn"
+                        Content="🚫"
+                        ToolTip="{DynamicResource S_Preview_BlacklistTip}"
+                        Visibility="Collapsed"
+                        Margin="0,0,6,0"
+                        Padding="8,4"
+                        Click="BlacklistBtn_Click" />
+                <Button x:Name="RecycleBtn"
+                        Content="🗑️"
+                        ToolTip="{DynamicResource S_Preview_RecycleTip}"
+                        Visibility="Collapsed"
+                        Margin="0,0,8,0"
+                        Padding="8,4"
+                        Click="RecycleBtn_Click" />
                 <Button x:Name="PrimaryActionBtn"
                         Style="{StaticResource EmeraldButton}"
                         Visibility="Collapsed"

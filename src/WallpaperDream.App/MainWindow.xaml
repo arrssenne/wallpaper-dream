@@ -11,7 +11,8 @@
         Background="{StaticResource BgDeepBrush}"
         Foreground="{StaticResource TextPrimaryBrush}"
         PreviewKeyDown="Window_PreviewKeyDown"
-        Closing="Window_Closing">
+        Closing="Window_Closing"
+        Closed="Window_Closed">
     <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -22,8 +23,12 @@
         </Grid.RowDefinitions>
 
         <!-- En-tête + actions rapides -->
-        <DockPanel Grid.Row="0" Margin="0,0,0,10" LastChildFill="False">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Grid Grid.Row="0" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
                 <TextBlock Text="{DynamicResource S_HeaderTitle}"
                            FontSize="20"
                            FontWeight="Bold"
@@ -55,47 +60,48 @@
                 </Border>
             </StackPanel>
 
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Button Content="{DynamicResource S_Top_RandomAll}"
                         Style="{StaticResource VioletButton}"
                         Click="RandomAll_Click"
-                        Margin="0,0,8,0" />
+                        Margin="0,2,8,2" />
                 <Button x:Name="SafeModeBtn"
                         Content="{DynamicResource S_Top_SafeMode}"
                         Style="{StaticResource EmeraldButton}"
                         Click="ApplySafeMode_Click"
                         ToolTip="{DynamicResource S_Top_SafeMode_Tooltip}"
-                        Margin="0,0,8,0" />
+                        Margin="0,2,8,2" />
                 <Button Content="{DynamicResource S_Top_PickImage}"
                         Style="{StaticResource EmeraldButton}"
                         Click="OpenPicker_Click"
-                        Margin="0,0,8,0" />
+                        Margin="0,2,8,2" />
                 <Button x:Name="TimerToggleBtn"
                         Content="{DynamicResource S_Top_TimerPause}"
                         Click="TimerToggle_Click"
-                        Margin="0,0,8,0" />
+                        Margin="0,2,8,2" />
                 <Button x:Name="DetectScreensBtn"
                         Content="{DynamicResource S_Top_DetectScreens}"
                         Click="RefreshMonitors_Click"
-                        Margin="0,0,8,0" />
+                        Margin="0,2,8,2" />
                 <Button x:Name="IdentifyScreensBtn"
                         Content="{DynamicResource S_Top_IdentifyScreens}"
                         ToolTip="{DynamicResource S_Top_IdentifyScreensTip}"
-                        Margin="0,0,8,0"
+                        Margin="0,2,8,2"
                         Click="IdentifyScreens_Click" />
                 <Button Content="{DynamicResource S_Top_Feedback}"
                         Click="OpenFeedback_Click"
                         ToolTip="{DynamicResource S_Top_Feedback_Tooltip}"
-                        Margin="0,0,8,0" />
+                        Margin="0,2,8,2" />
                 <Button Content="?"
                         Width="34"
                         Padding="0,6"
+                        Margin="0,2,0,2"
                         FontWeight="Bold"
                         FontSize="14"
                         Click="OpenAbout_Click"
                         ToolTip="{DynamicResource S_Top_About_Tooltip}" />
-            </StackPanel>
-        </DockPanel>
+            </WrapPanel>
+        </Grid>
 
         <!-- Aperçu interactif des écrans (1..N) -->
         <controls:MonitorMapControl x:Name="MainMonitorMap"
@@ -193,7 +199,8 @@
                                                      FontSize="12"
                                                      VerticalContentAlignment="Center"
                                                      ToolTip="{DynamicResource S_Borders_HexTip}"
-                                                     LostFocus="BandColorHexBox_LostFocus" />
+                                                     LostFocus="BandColorHexBox_LostFocus"
+                                                     KeyDown="BandColorHexBox_KeyDown" />
                                             <Button Content="{DynamicResource S_Borders_PickBtn}"
                                                     Padding="8,3"
                                                     Margin="6,0,0,0"
@@ -273,7 +280,8 @@
                                     <Button Content="{DynamicResource S_Screen_ChooseSafe}" Margin="0,0,0,6" Click="ChooseSafeModeHere_Click" ToolTip="{DynamicResource S_Screen_ChooseSafeTip}" />
                                     <Button Content="{DynamicResource S_Screen_CursorNext}" Margin="0,0,6,6" Click="TestCursorNext_Click" />
                                     <Button Content="{DynamicResource S_Screen_CursorPrev}" Margin="0,0,0,6" Click="TestCursorPrev_Click" />
-                                    <Button Content="{DynamicResource S_Screen_CursorHere}" Margin="0,0,6,0" Click="WarpCursorHere_Click" />
+                                    <Button Content="{DynamicResource S_Screen_CursorHere}" Margin="0,0,6,6" Click="WarpCursorHere_Click" />
+                                    <Button Content="{DynamicResource S_Screen_LockBtn}" Margin="0,0,0,6" Click="ToggleLockHere_Click" />
                                 </UniformGrid>
                             </StackPanel>
                         </ScrollViewer>
@@ -302,11 +310,15 @@
                                                TextWrapping="Wrap"
                                                Foreground="{StaticResource TextMutedBrush}" />
                                 </StackPanel>
-                                <Button Grid.Column="1"
-                                        Content="{DynamicResource S_Folders_AddBtn}"
-                                        Style="{StaticResource VioletButton}"
-                                        VerticalAlignment="Center"
-                                        Click="AddFolder_Click" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="{DynamicResource S_Folders_CopyTo}"
+                                            ToolTip="{DynamicResource S_Folders_CopyToTip}"
+                                            Margin="0,0,8,0"
+                                            Click="CopyFoldersTo_Click" />
+                                    <Button Content="{DynamicResource S_Folders_AddBtn}"
+                                            Style="{StaticResource VioletButton}"
+                                            Click="AddFolder_Click" />
+                                </StackPanel>
                             </Grid>
 
                             <Border Grid.Row="1"
@@ -339,6 +351,9 @@
 
                             <ListBox x:Name="FoldersListBox"
                                      Grid.Row="2"
+                                     AllowDrop="True"
+                                     DragOver="FoldersListBox_DragOver"
+                                     Drop="FoldersListBox_Drop"
                                      HorizontalContentAlignment="Stretch"
                                      Padding="4">
                                 <ListBox.ItemTemplate>
@@ -913,6 +928,13 @@
                                           Unchecked="GeneralSettings_Changed"
                                           Margin="0,0,0,10" />
 
+                                <CheckBox x:Name="PauseFullscreenCheck"
+                                          Content="{DynamicResource S_Settings_PauseFullscreen}"
+                                          ToolTip="{DynamicResource S_Settings_PauseFullscreenTip}"
+                                          Checked="GeneralSettings_Changed"
+                                          Unchecked="GeneralSettings_Changed"
+                                          Margin="0,0,0,10" />
+
                                 <StackPanel Orientation="Horizontal">
                                     <Button Content="{DynamicResource S_Settings_CaptureSafe}"
                                             Style="{StaticResource VioletButton}"
@@ -1009,21 +1031,118 @@
 
                         <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                             <StackPanel>
+                                <DockPanel Margin="0,0,0,4" LastChildFill="False">
+                                    <TextBlock Text="{DynamicResource S_Settings_ScheduleTitle}"
+                                               FontSize="15"
+                                               FontWeight="Bold"
+                                               Foreground="{StaticResource EmeraldBrush}"
+                                               VerticalAlignment="Center" />
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <CheckBox x:Name="ScheduleEnabledCheck"
+                                                  Content="{DynamicResource S_Settings_ScheduleEnable}"
+                                                  Checked="GeneralSettings_Changed"
+                                                  Unchecked="GeneralSettings_Changed"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,12,0" />
+                                        <Button Content="{DynamicResource S_Settings_ScheduleAdd}"
+                                                Style="{StaticResource VioletButton}"
+                                                Click="AddScheduleRule_Click" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <TextBlock Text="{DynamicResource S_Settings_ScheduleDesc}"
+                                           FontSize="12"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,10" />
+
+                                <TextBlock x:Name="NoScheduleRulesText"
+                                           Text="{DynamicResource S_Settings_ScheduleEmpty}"
+                                           FontSize="12"
+                                           FontStyle="Italic"
+                                           Foreground="{StaticResource TextMutedBrush}"
+                                           Margin="0,0,0,6" />
+
+                                <ItemsControl x:Name="ScheduleRulesList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{StaticResource BgCardBrush}"
+                                                    BorderBrush="{StaticResource BorderBrushMain}"
+                                                    BorderThickness="1"
+                                                    CornerRadius="7"
+                                                    Padding="10,7"
+                                                    Margin="0,0,0,6">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="68" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0"
+                                                               Text="{Binding TimeOfDay}"
+                                                               FontFamily="Consolas"
+                                                               FontWeight="Bold"
+                                                               Foreground="{StaticResource EmeraldBrush}"
+                                                               VerticalAlignment="Center" />
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="{Binding SummaryText}"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               VerticalAlignment="Center"
+                                                               Margin="8,0,12,0" />
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <CheckBox IsChecked="{Binding Enabled, Mode=OneWay}"
+                                                                  Tag="{Binding Id}"
+                                                                  Click="ScheduleRuleEnabled_Click"
+                                                                  VerticalAlignment="Center"
+                                                                  Margin="0,0,10,0" />
+                                                        <Button Content="{DynamicResource S_Settings_ScheduleRunNow}"
+                                                                Style="{StaticResource EmeraldButton}"
+                                                                Padding="9,4"
+                                                                Margin="0,0,6,0"
+                                                                Tag="{Binding Id}"
+                                                                Click="RunScheduleRule_Click" />
+                                                        <Button Content="✕"
+                                                                Style="{StaticResource DangerButton}"
+                                                                Padding="8,4"
+                                                                Tag="{Binding Id}"
+                                                                Click="DeleteScheduleRule_Click" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                            <StackPanel>
                                 <TextBlock Text="{DynamicResource S_Settings_StorageTitle}"
                                            FontSize="15"
                                            FontWeight="Bold"
                                            Foreground="{StaticResource VioletLightBrush}"
                                            Margin="0,0,0,8" />
                                 <TextBlock x:Name="StorageModeText" Margin="0,0,0,4" />
-                                <TextBlock x:Name="CacheStatsText" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,10" />
-                                <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="CacheStatsText" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                                <TextBlock x:Name="FavoritesBlacklistText" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,10" />
+                                <WrapPanel Orientation="Horizontal">
                                     <Button Content="{DynamicResource S_Settings_OpenData}"
                                             Click="OpenDataDir_Click"
-                                            Margin="0,0,8,0" />
+                                            Margin="0,0,8,6" />
                                     <Button Content="{DynamicResource S_Settings_ClearCache}"
                                             Style="{StaticResource DangerButton}"
-                                            Click="ClearCache_Click" />
-                                </StackPanel>
+                                            Click="ClearCache_Click"
+                                            Margin="0,0,8,6" />
+                                    <Button x:Name="ClearBlacklistBtn"
+                                            Content="{DynamicResource S_Settings_ClearBlacklist}"
+                                            Click="ClearBlacklist_Click"
+                                            Margin="0,0,8,6" />
+                                    <Button Content="{DynamicResource S_Settings_ExportProfile}"
+                                            Click="ExportProfile_Click"
+                                            Margin="0,0,8,6" />
+                                    <Button Content="{DynamicResource S_Settings_ImportProfile}"
+                                            Click="ImportProfile_Click"
+                                            Margin="0,0,0,6" />
+                                </WrapPanel>
                             </StackPanel>
                         </Border>
 
@@ -1051,9 +1170,24 @@
         </TabControl>
 
         <!-- Barre d'état -->
-        <DockPanel Grid.Row="4" Margin="0,10,0,0">
+        <DockPanel Grid.Row="4" Margin="0,10,0,0" LastChildFill="True">
+            <Border DockPanel.Dock="Right"
+                    Background="{StaticResource BgCardBrush}"
+                    BorderBrush="{StaticResource BorderBrushMain}"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="10,3"
+                    Margin="12,0,0,0"
+                    VerticalAlignment="Center">
+                <TextBlock x:Name="CountdownPillText"
+                           Text="⏱ —"
+                           FontSize="11.5"
+                           Foreground="{StaticResource VioletLightBrush}" />
+            </Border>
             <TextBlock x:Name="FooterStatusText"
                        Text="{DynamicResource S_Footer_Ready}"
+                       VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
                        Foreground="{StaticResource TextMutedBrush}" />
         </DockPanel>
     </Grid>

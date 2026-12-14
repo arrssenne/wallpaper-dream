@@ -1,6 +1,6 @@
 # Wallpaper Dream
 
-> **Version:** `v1.2.0` • **Author / Auteur:** [Arrssenne](https://github.com/arrssenne) • **Platform:** Windows 10/11 (x64)
+> **Version:** `v1.3.0` • **Author / Auteur:** [Arrssenne](https://github.com/arrssenne) • **Platform:** Windows 10/11 (x64)
 
 [English](#english) • [Français](#français)
 
@@ -14,9 +14,11 @@ Lightweight native Windows background manager (**C# / .NET 9 WPF**) running in t
 
 - **Large Screen Previews & Per-Screen Lock (`MonitorMapControl`):** side-by-side preview cards (`5×` larger and easier to read, with badge, lock toggle `🔒`/`🔓`, and zoom loupe `🔍` above the image so nothing overlaps), customizable height & layout (**Cards** vs **Physical Map**) in **Settings**, draggable `GridSplitter`, and per-screen lock to skip Global Random and auto-rotation timers.
 - **Dynamic multi-monitor support (`1..N` screens) & Screen Identify OSD:** automatically detects connected displays (resolution, landscape/portrait orientation, physical layout), binds settings reliably by PnP hardware `DevicePath` via Windows `IDesktopWallpaper` COM API, and flashes screen numbers (`1 / 2 / 3`) on demand via **`🖥️ Identify`**.
-- **Unlimited folders & real-time watching:** assign as many source folders per screen as you want (e.g., *Day*, *Night*, *Favorites*) with optional subfolders, auto-saving screen settings, quick **Open in Explorer (`📂`)** buttons, live `FileSystemWatcher` detection (`640 px` debounced prewarming), and anti-repeat **Previous / Next** history.
-- **Quick Visual Picker & full-screen loupe:** virtualized high-clarity thumbnail grid (`640 px` Lanczos3 cache, `.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`, automatic EXIF orientation), instant search/sort/orientation filtering (`All / Match Screen / Landscape / Portrait`), **ACTIVE / SFW** thumbnail badges, keyboard navigation (`←/→/↑/↓`, `Enter`, `Space`, `Ctrl+F`, `Esc`), and full-resolution zoomable preview (**`🔍`** or middle-click).
-- **Named Multi-Screen Scenes:** save your current multi-screen layout as named presets (*Work*, *Gaming*, *Night*, etc.) and recall them via UI, Tray menu, global hotkey, Stream Deck, or `wallctl scene`.
+- **Unlimited folders, Drag & Drop & real-time watching:** assign as many source folders per screen as you want (e.g., *Day*, *Night*, *Favorites*) with optional subfolders, **drag & drop images directly onto screen cards** or folders into the list, **Copy folders to another screen**, auto-saving screen settings, quick **Open in Explorer (`📂`)** buttons, live `FileSystemWatcher` detection (`640 px` debounced prewarming), and anti-repeat **Previous / Next** history.
+- **Quick Visual Picker, Favorites/Blacklist & full-screen loupe:** virtualized high-clarity thumbnail grid (`640 px` Lanczos3 cache, `.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`, automatic EXIF orientation), instant search/sort/persisted orientation filtering (`All / Match Screen / Landscape / Portrait`), **⭐ Favorites** virtual tab, **ACTIVE / SFW / ⭐** badges, hide (**Blacklist `🚫`**) or send to **Windows Recycle Bin (`🗑️`)**, apply to all unlocked screens, keyboard navigation (`←/→/↑/↓`, `Enter`, `Space`, `F`, `Del`, `Ctrl+F`, `Esc`), and full-resolution zoomable preview (**`🔍`** or middle-click) with curation controls.
+- **Panoramic Multi-Screen Span:** crop and slice panoramic wallpapers accurately across multiple screens (even mixed Landscape + Portrait layouts) while preserving individual screen geometry.
+- **Time-of-Day Scheduling & Game Fullscreen Auto-Pause:** create daily rules (e.g., `07:00 → Day`, `20:00 → Night` or a Scene) and automatically pause timers while playing fullscreen Direct3D games or watching fullscreen videos (`SHQueryUserNotificationState`), with a live countdown in the footer & Tray.
+- **Named Multi-Screen Scenes & Profile Export/Import:** save your current multi-screen layout as named presets (*Work*, *Gaming*, *Night*) and export/import your full configuration `.json` (with automatic `.bak` safety backup and screen remapping).
 - **Per-screen fit modes & Ambient Blur:** choose `Fill`, `Fit`, `Stretch`, or `Center` independently per monitor, **Ambient Blurred Fill** (automatically trims baked-in black bars in memory without ever modifying your originals), and custom bar colors (`#RRGGBB`, Windows color picker, 5 quick presets).
 - **SFW Mode (toggle & per-screen):** switch all monitors to your configured base wallpapers in one click or hotkey (button highlights in amber while active) and press again to restore your previous wallpapers and timer state, or apply SFW to a single screen.
 - **Cursor Warp:** jump the mouse cursor across monitors (`1→2→3` / previous) or directly to a specific screen (center or remembered position) with an optional visual pulse ring.
@@ -30,7 +32,7 @@ Lightweight native Windows background manager (**C# / .NET 9 WPF**) running in t
 
 #### Option 1 — Standalone build (recommended, no installation required)
 
-1. Download `WallpaperDream_v1.2.0_win-x64.zip` from **[Releases](https://github.com/arrssenne/wallpaper-dream/releases)**.
+1. Download `WallpaperDream_v1.3.0_win-x64.zip` from **[Releases](https://github.com/arrssenne/wallpaper-dream/releases)**.
 2. Extract the archive anywhere.
 3. Run `WallpaperDream.exe` (no `.NET` runtime installation required).
 
@@ -45,7 +47,7 @@ cd wallpaper-dream
 
 - **Quick dev launch:** double-click `Lancer_Wallpaper_Dream.bat` or run `Build_Dev.bat` (outputs `app\WallpaperDream.exe` and `app\wallctl.exe`).
 - **Standalone publish (`SingleFile win-x64`):** run `Publier_Autonome.bat` (outputs `dist\WallpaperDream.exe` and `dist\wallctl.exe`).
-- **Unit tests (`41 passed`):**
+- **Unit tests (`53 passed`):**
   ```powershell
   dotnet test WallpaperDream.sln -c Release
   ```
@@ -62,6 +64,7 @@ Copy ready-to-use commands directly from the **Stream Deck & API** tab (`wallctl
 | Global Random | `wallctl random all` | `POST /api/wallpaper/random/all` |
 | Random Screen / Any Folder (`A..Z` / name) | `wallctl random <screen> [A\|B\|C\|...]` | `POST /api/wallpaper/random/{screen}[?folder=C]` |
 | Previous / Next wallpaper | `wallctl prev <screen>` / `next <screen>` | `POST /api/wallpaper/prev/{screen}` / `next/{screen}` |
+| Apply to all unlocked / Panoramic Span | `wallctl apply-all <path>` / `span <path>` | `POST /api/wallpaper/apply-all` / `span` |
 | Lock / Unlock screen (`🔒`) | `wallctl lock <screen> [on\|off]` | `POST /api/wallpaper/lock/{screen}` |
 | SFW Mode (toggle) | `wallctl safe` | `POST /api/wallpaper/safe` |
 | SFW wallpaper (single screen) | `wallctl safe <screen>` | `POST /api/wallpaper/safe/{screen}` |
@@ -95,9 +98,11 @@ Gestionnaire natif Windows léger (**C# / .NET 9 WPF**) fonctionnant en arrière
 
 - **Grands aperçus des écrans & verrouillage par écran (`MonitorMapControl`) :** grandes cartes d'aperçu côte à côte (badge, bouton **`🔒`/`🔓`** et loupe **`🔍`** placés au-dessus de l'image sans chevauchement), hauteur & style réglables (**Grandes cartes** ou **Schéma physique**) dans **Paramètres**, barre glissable `GridSplitter`, et verrouillage par écran pour protéger un moniteur de l'aléatoire global et des minuteries.
 - **Multi-écrans dynamique (`1..N` moniteurs) & identification OSD :** détection automatique des écrans (résolution, orientation paysage/portrait, position physique), association stable par identifiant matériel PnP via l'API COM Windows `IDesktopWallpaper`, et affichage temporaire du numéro `1 / 2 / 3` sur chaque moniteur via **`🖥️ Identifier`**.
-- **Dossiers illimités & surveillance temps réel :** assignez autant de dossiers que vous voulez par écran (ex. *Jour*, *Nuit*, *Favoris*) avec sous-dossiers optionnels, sauvegarde fluide des réglages d'écran, boutons **Ouvrir dans l'Explorateur (`📂`)**, détection automatique des nouveaux fichiers (`FileSystemWatcher`, préchauffage `640 px` avec debounce) et historique **Précédent / Suivant**.
-- **Sélecteur visuel rapide & loupe plein écran :** grille virtualisée de miniatures haute netteté (`640 px` Lanczos3 en cache, `.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`, correction EXIF automatique), recherche/tri/filtre d'orientation (`Toutes / Adaptées à l'écran / Paysage / Portrait`), badges **ACTIF / SFW**, navigation au clavier (`←/→/↑/↓`, `Entrée`, `Espace`, `Ctrl+F`, `Échap`) et aperçu grand format zoomable (**`🔍`** ou clic molette).
-- **Scènes multi-écrans nommées :** sauvegardez l'ensemble de vos fonds d'écran actuels en scènes (*Travail*, *Jeu*, *Nuit*...) et rappelez-les depuis l'interface, le Tray, un raccourci, Stream Deck ou `wallctl scene`.
+- **Dossiers illimités, Glisser-déposer & surveillance temps réel :** assignez autant de dossiers que vous voulez par écran (ex. *Jour*, *Nuit*, *Favoris*) avec sous-dossiers optionnels, **glissez-déposez une image directement sur une carte d'écran** ou un dossier dans la liste, **Copier les dossiers vers un autre écran**, sauvegarde fluide des réglages d'écran, boutons **Ouvrir dans l'Explorateur (`📂`)**, détection automatique des nouveaux fichiers (`FileSystemWatcher`, préchauffage `640 px` avec debounce) et historique **Précédent / Suivant**.
+- **Sélecteur visuel rapide, Favoris/Liste noire & loupe plein écran :** grille virtualisée de miniatures haute netteté (`640 px` Lanczos3 en cache, `.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`, correction EXIF automatique), recherche/tri/filtre d'orientation mémorisé (`Toutes / Adaptées à l'écran / Paysage / Portrait`), onglet virtuel **⭐ Favoris**, badges **ACTIF / SFW / ⭐**, masquer (**Liste noire `🚫`**) ou envoyer à la **Corbeille Windows (`🗑️`)**, appliquer sur tous les écrans déverrouillés, navigation au clavier (`←/→/↑/↓`, `Entrée`, `Espace`, `F`, `Suppr`, `Ctrl+F`, `Échap`) et aperçu grand format zoomable (**`🔍`** ou clic molette).
+- **Mode Panoramique Multi-Écrans (« Span » intelligent) :** découpe proprement une image panoramique sur plusieurs moniteurs (même mixtes Paysage + Portrait) selon leur disposition physique exacte.
+- **Planification horaire & Pause auto en jeu plein écran :** règles quotidiennes automatiques (ex. `07:00 → Jour`, `20:00 → Nuit` ou une Scène) et mise en pause automatique des minuteries pendant un jeu Direct3D ou une vidéo plein écran (`SHQueryUserNotificationState`), avec compte à rebours affiché dans le programme et le Tray.
+- **Scènes multi-écrans nommées & Export/Import de profil :** sauvegardez l'ensemble de vos fonds d'écran actuels en scènes (*Travail*, *Jeu*, *Nuit*...) et exportez/importez toute votre configuration `.json` (avec sauvegarde `.bak` automatique).
 - **Ajustement indépendant par écran & flou ambiant :** choix entre `Remplir (Fill)`, `Ajuster (Fit)`, `Étirer (Stretch)` et `Centrer (Center)` par écran, **fond flouté ambiant** (retrait automatique en mémoire des bandes noires intégrées sans jamais modifier vos fichiers originaux) et choix libre de la couleur des bandes (`#RRGGBB`, palette Windows, 5 pastilles rapides).
 - **Mode SFW (aller / retour & par écran) :** bascule instantanée vers vos fonds d'écran de base configurés par écran (bouton ambré distinct tant que le mode est actif ; mémorise les fonds précédents et la minuterie pour les restaurer au second appui), plus application SFW ciblée sur un seul écran.
 - **Téléportation rapide du curseur :** saut d'écran en écran (`1→2→3` / précédent) ou téléportation directe sur un écran précis (centre ou dernière position mémorisée) avec effet visuel lumineux optionnel.
@@ -111,7 +116,7 @@ Gestionnaire natif Windows léger (**C# / .NET 9 WPF**) fonctionnant en arrière
 
 #### Option 1 — Version autonome (recommandée, sans installation)
 
-1. Téléchargez `WallpaperDream_v1.2.0_win-x64.zip` depuis la section **[Releases](https://github.com/arrssenne/wallpaper-dream/releases)**.
+1. Téléchargez `WallpaperDream_v1.3.0_win-x64.zip` depuis la section **[Releases](https://github.com/arrssenne/wallpaper-dream/releases)**.
 2. Extrayez l'archive dans le dossier de votre choix.
 3. Lancez `WallpaperDream.exe` (aucune installation du runtime `.NET` requise).
 
@@ -126,7 +131,7 @@ cd wallpaper-dream
 
 - **Lancement rapide (dev) :** double-cliquez sur `Lancer_Wallpaper_Dream.bat` ou exécutez `Build_Dev.bat` (génère `app\WallpaperDream.exe` et `app\wallctl.exe`).
 - **Publication autonome (`SingleFile win-x64`) :** exécutez `Publier_Autonome.bat` (génère `dist\WallpaperDream.exe` et `dist\wallctl.exe`).
-- **Tests unitaires (`41 passed`) :**
+- **Tests unitaires (`53 passed`) :**
   ```powershell
   dotnet test WallpaperDream.sln -c Release
   ```
@@ -143,6 +148,7 @@ L'application expose des commandes prêtes à copier depuis l'onglet **Stream De
 | Aléatoire Global | `wallctl random all` | `POST /api/wallpaper/random/all` |
 | Aléatoire Écran / Dossier (`A..Z` / nom) | `wallctl random <screen> [A\|B\|C\|...]` | `POST /api/wallpaper/random/{screen}[?folder=C]` |
 | Fond précédent / suivant | `wallctl prev <screen>` / `next <screen>` | `POST /api/wallpaper/prev/{screen}` / `next/{screen}` |
+| Appliquer partout / Panoramique Span | `wallctl apply-all <chemin>` / `span <chemin>` | `POST /api/wallpaper/apply-all` / `span` |
 | Verrouiller / Déverrouiller (`🔒`) | `wallctl lock <screen> [on\|off]` | `POST /api/wallpaper/lock/{screen}` |
 | Mode SFW (bascule aller/retour) | `wallctl safe` | `POST /api/wallpaper/safe` |
 | Fond SFW (écran ciblé) | `wallctl safe <screen>` | `POST /api/wallpaper/safe/{screen}` |

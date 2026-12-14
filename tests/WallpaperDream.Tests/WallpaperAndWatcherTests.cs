@@ -401,4 +401,281 @@ public sealed class WallpaperAndWatcherTests : IDisposable
         svc.DeleteScene(scene.Id);
         Assert.DoesNotContain(svc.Config.Scenes, s => s.Id == scene.Id);
     }
+
+    [Fact]
+    public async Task RenameScene_ReturnsFalseOnDuplicateName()
+    {
+        string wp1 = Path.Combine(_tempDir, "dup_scene1.png");
+        string wp2 = Path.Combine(_tempDir, "dup_scene2.png");
+        await CreateImageAsync(wp1, 1920, 1080);
+        await CreateImageAsync(wp2, 1920, 1080);
+
+        var paths = new AppPaths(Path.Combine(_tempDir, "dup_scene_data"));
+        var cfgSvc = new ConfigService(paths);
+        var imgSvc = new ImageProcessingService(paths);
+        using var watcher = new FolderWatcherService(imgSvc);
+        var backend = new FakeDesktopWallpaperBackend();
+        using var svc = new WallpaperService(backend, cfgSvc, imgSvc, watcher);
+
+        await svc.ApplyWallpaperAsync(1, wp1);
+        var scene1 = svc.SaveCurrentAsScene("Work");
+        await svc.ApplyWallpaperAsync(1, wp2);
+        var scene2 = svc.SaveCurrentAsScene("Play");
+
+        Assert.False(svc.RenameScene(scene2.Id, "Work"));
+        Assert.False(svc.RenameScene(scene2.Id, "work"));
+        Assert.Equal("Play", scene2.Name);
+        Assert.True(svc.RenameScene(scene2.Id, "Gaming"));
+        Assert.Equal("Gaming", scene2.Name);
+        Assert.Equal("Work", scene1.Name);
+    }
+
+    [Fact]
+    public async Task FavoritesAndBlacklist_ManageImagesAndFilterScreenPools()
+    {
+        string folder = Path.Combine(_tempDir, "FavBlack");
+        string img1 = Path.Combine(folder, "img1.png");
+        string img2 = Path.Combine(folder, "img2.png");
+        string bad = Path.Combine(folder, "bad.png");
+        await CreateImageAsync(img1, 1920, 1080);
+        await CreateImageAsync(img2, 1920, 1080);
+        await CreateImageAsync(bad, 1920, 1080);
+
+        var paths = new AppPaths(Path.Combine(_tempDir, "fav_black_data"));
+        var cfgSvc = new ConfigService(paths);
+        var imgSvc = new ImageProcessingService(paths);
+        using var watcher = new FolderWatcherService(imgSvc);
+        var backend = new FakeDesktopWallpaperBackend();
+        using var svc = new WallpaperService(backend, cfgSvc, imgSvc, watcher);
+
+        svc.GetProfile(1)!.Folders.Add(new WallpaperFolderConfig { Id = "f1", Name = "Main", Path = folder });
+        svc.SaveConfig();
+
+        Assert.True(svc.ToggleFavorite(img1));
+        Assert.True(svc.IsFavorite(img1));
+        Assert.Single(svc.GetFavoriteImages());
+        Assert.Equal([img1], svc.GetScreenImages(1, "FAVORITES").Select(e => e.FilePath).ToArray());
+
+        Assert.False(svc.ToggleFavorite(img1));
+        Assert.False(svc.IsFavorite(img1));
+        Assert.Empty(svc.GetFavoriteImages());
+
+        svc.AddToBlacklist(bad);
+        Assert.True(svc.IsBlacklisted(bad));
+        var pool = svc.GetScreenImages(1, "A").Select(e => e.FilePath).ToList();
+        Assert.DoesNotContain(bad, pool);
+        Assert.Equal(2, pool.Count);
+
+        svc.ClearBlacklist();
+        Assert.False(svc.IsBlacklisted(bad));
+        Assert.Equal(3, svc.GetScreenImages(1, "A").Count);
+    }
+
+    [Fact]
+    public async Task ApplyWallpaperToAllUnlocked_CopyFoldersToScreen_AndApplyPanoramicWallpaper_WorkCorrectly()
+    {
+        string folderA = Path.Combine(_tempDir, "CopyA");
+        string folderB = Path.Combine(_tempDir, "CopyB");
+        string wpA = Path.Combine(folderA, "a.png");
+        string wpB = Path.Combine(folderB, "b.png");
+        string shared = Path.Combine(_tempDir, "shared.png");
+        string pano = Path.Combine(_tempDir, "pano_wide.png");
+        await CreateImageAsync(wpA, 1920, 1080);
+        await CreateImageAsync(wpB, 1920, 1080);
+        await CreateImageAsync(shared, 1920, 1080);
+        await CreateImageAsync(pano, 3840, 2160);
+
+        var paths = new AppPaths(Path.Combine(_tempDir, "multi_ops_data"));
+        var cfgSvc = new ConfigService(paths);
+        var imgSvc = new ImageProcessingService(paths);
+        using var watcher = new FolderWatcherService(imgSvc);
+        var backend = new FakeDesktopWallpaperBackend();
+        using var svc = new WallpaperService(backend, cfgSvc, imgSvc, watcher);
+
+        var p1 = svc.GetProfile(1)!;
+        p1.Folders.Add(new WallpaperFolderConfig { Id = "fA", Name = "Jour", Path = folderA });
+        p1.Folders.Add(new WallpaperFolderConfig { Id = "fB", Name = "Nuit", Path = folderB });
+        p1.ActiveFolderId = "fB";
+        svc.SaveConfig();
+
+        svc.CopyFoldersToScreen(1, 2);
+        var p2 = svc.GetProfile(2)!;
+        Assert.Equal(2, p2.Folders.Count);
+        Assert.Equal(["Jour", "Nuit"], p2.Folders.Select(f => f.Name).ToArray());
+        Assert.Equal([folderA, folderB], p2.Folders.Select(f => f.Path).ToArray());
+
+        await svc.ApplyWallpaperAsync(2, wpB);
+        svc.ToggleScreenLock(2);
+
+        await svc.ApplyWallpaperToAllUnlockedAsync(shared);
+        Assert.Equal(shared, svc.GetMonitor(1)!.CurrentWallpaperPath);
+        Assert.Equal(wpB, svc.GetMonitor(2)!.CurrentWallpaperPath);
+        Assert.Equal(shared, svc.GetMonitor(3)!.CurrentWallpaperPath);
+
+        svc.ToggleScreenLock(2);
+        await svc.ApplyPanoramicWallpaperAsync(pano);
+        Assert.NotNull(svc.GetMonitor(1)!.CurrentWallpaperPath);
+        Assert.NotNull(svc.GetMonitor(2)!.CurrentWallpaperPath);
+        Assert.NotNull(svc.GetMonitor(3)!.CurrentWallpaperPath);
+        Assert.NotEqual(shared, svc.GetMonitor(1)!.CurrentWallpaperPath);
+        Assert.NotEqual(wpB, svc.GetMonitor(2)!.CurrentWallpaperPath);
+    }
+
+    [Fact]
+    public async Task ApplySafeModeScreenAsync_PreserveSafeModeTrue_KeepsSafeModeActive()
+    {
+        string orig1 = Path.Combine(_tempDir, "sm_orig1.png");
+        string orig2 = Path.Combine(_tempDir, "sm_orig2.png");
+        string sfw1 = Path.Combine(_tempDir, "sm_sfw1.png");
+        string sfw2 = Path.Combine(_tempDir, "sm_sfw2.png");
+        await CreateImageAsync(orig1, 1920, 1080);
+        await CreateImageAsync(orig2, 1920, 1080);
+        await CreateImageAsync(sfw1, 1920, 1080);
+        await CreateImageAsync(sfw2, 1920, 1080);
+
+        var paths = new AppPaths(Path.Combine(_tempDir, "sm_preserve_data"));
+        var cfgSvc = new ConfigService(paths);
+        var imgSvc = new ImageProcessingService(paths);
+        using var watcher = new FolderWatcherService(imgSvc);
+        var backend = new FakeDesktopWallpaperBackend();
+        using var svc = new WallpaperService(backend, cfgSvc, imgSvc, watcher);
+
+        await svc.ApplyWallpaperAsync(1, orig1);
+        await svc.ApplyWallpaperAsync(2, orig2);
+        svc.GetProfile(1)!.SafeWallpaperPath = sfw1;
+        svc.GetProfile(2)!.SafeWallpaperPath = sfw2;
+        svc.SaveConfig();
+
+        await svc.ToggleSafeModeAsync();
+        Assert.True(svc.IsSafeModeActive);
+
+        await svc.ApplySafeModeScreenAsync(2);
+        Assert.True(svc.IsSafeModeActive);
+        Assert.Equal(sfw2, svc.GetMonitor(2)!.CurrentWallpaperPath);
+
+        // Applying a regular wallpaper with preserveSafeMode: false exits safe mode
+        await svc.ApplyWallpaperAsync(1, orig1, preserveSafeMode: false);
+        Assert.False(svc.IsSafeModeActive);
+    }
+
+    [Fact]
+    public async Task RandomScreenAsync_RespectsOrientationFilterEvenAfterRecentPortraitDrawsExhaustPool()
+    {
+        string folder = Path.Combine(_tempDir, "MixedSmall");
+        string p1 = Path.Combine(folder, "portrait_1.png");
+        string p2 = Path.Combine(folder, "portrait_2.png");
+        string l1 = Path.Combine(folder, "landscape_1.png");
+        string l2 = Path.Combine(folder, "landscape_2.png");
+        await CreateImageAsync(p1, 1080, 1920);
+        await CreateImageAsync(p2, 1080, 1920);
+        await CreateImageAsync(l1, 1920, 1080);
+        await CreateImageAsync(l2, 1920, 1080);
+
+        var paths = new AppPaths(Path.Combine(_tempDir, "orient_exhaust_data"));
+        var cfgSvc = new ConfigService(paths);
+        var imgSvc = new ImageProcessingService(paths);
+        using var watcher = new FolderWatcherService(imgSvc);
+        var backend = new FakeDesktopWallpaperBackend();
+        using var svc = new WallpaperService(backend, cfgSvc, imgSvc, watcher);
+
+        var portraitMon = svc.Monitors.First(m => m.Orientation == OrientationKind.Portrait);
+        var prof = svc.GetProfile(portraitMon.Index)!;
+        prof.Folders.Add(new WallpaperFolderConfig { Id = "fMix", Name = "Mix", Path = folder });
+        prof.ActiveFolderId = "fMix";
+        prof.OrientationFilter = OrientationFilter.MatchMonitor;
+        svc.SaveConfig();
+
+        for (int i = 0; i < 6; i++)
+        {
+            string? picked = await svc.RandomScreenAsync(portraitMon.Index, "A");
+            Assert.NotNull(picked);
+            Assert.True(picked == p1 || picked == p2,
+                $"Draw {i + 1} violated OrientationFilter by picking non-portrait image: {picked}");
+        }
+    }
+
+    [Fact]
+    public async Task ScheduleRules_AddUpdateRunNowAndDelete_WorksEndToEnd()
+    {
+        string folder = Path.Combine(_tempDir, "SchedFolder");
+        string wp = Path.Combine(folder, "sched1.png");
+        await CreateImageAsync(wp, 1920, 1080);
+
+        var paths = new AppPaths(Path.Combine(_tempDir, "sched_data"));
+        var cfgSvc = new ConfigService(paths);
+        var imgSvc = new ImageProcessingService(paths);
+        using var watcher = new FolderWatcherService(imgSvc);
+        var backend = new FakeDesktopWallpaperBackend();
+        using var svc = new WallpaperService(backend, cfgSvc, imgSvc, watcher);
+
+        svc.GetProfile(1)!.Folders.Add(new WallpaperFolderConfig { Id = "f1", Name = "Sched", Path = folder });
+        svc.SaveConfig();
+
+        await svc.ApplyWallpaperAsync(1, wp);
+        var scene = svc.SaveCurrentAsScene("MorningScene");
+
+        string altWp = Path.Combine(_tempDir, "alt_wp.png");
+        await CreateImageAsync(altWp, 1920, 1080);
+        await svc.ApplyWallpaperAsync(1, altWp);
+        Assert.Equal(altWp, svc.GetMonitor(1)!.CurrentWallpaperPath);
+
+        var rule = new ScheduleRule
+        {
+            Id = "rule-1",
+            Name = "Morning",
+            Enabled = true,
+            ActionKind = ScheduleActionKind.ApplyScene,
+            TargetFolderOrScene = scene.Name
+        };
+        svc.AddOrUpdateScheduleRule(rule);
+        Assert.Contains(svc.Config.ScheduleRules, r => r.Id == "rule-1" && r.Name == "Morning");
+
+        rule.Name = "Morning Updated";
+        svc.AddOrUpdateScheduleRule(rule);
+        Assert.Single(svc.Config.ScheduleRules, r => r.Id == "rule-1");
+        Assert.Equal("Morning Updated", svc.Config.ScheduleRules.First(r => r.Id == "rule-1").Name);
+
+        await svc.RunScheduleRuleNowAsync("rule-1");
+        Assert.Equal(wp, svc.GetMonitor(1)!.CurrentWallpaperPath);
+
+        Assert.True(svc.DeleteScheduleRule("rule-1"));
+        Assert.False(svc.DeleteScheduleRule("rule-1"));
+        Assert.DoesNotContain(svc.Config.ScheduleRules, r => r.Id == "rule-1");
+    }
+
+    [Fact]
+    public async Task FullscreenDetector_ExposesIsAutoPausedByFullscreen()
+    {
+        string folder = Path.Combine(_tempDir, "FsFolder");
+        await CreateImageAsync(Path.Combine(folder, "fs1.png"), 1920, 1080);
+        await CreateImageAsync(Path.Combine(folder, "fs2.png"), 1920, 1080);
+
+        var paths = new AppPaths(Path.Combine(_tempDir, "fs_data"));
+        var cfgSvc = new ConfigService(paths);
+        var imgSvc = new ImageProcessingService(paths);
+        using var watcher = new FolderWatcherService(imgSvc);
+        var backend = new FakeDesktopWallpaperBackend();
+
+        bool fullscreen = true;
+        using var svc = new WallpaperService(backend, cfgSvc, imgSvc, watcher, fullscreenDetector: () => fullscreen);
+        Assert.False(svc.IsAutoPausedByFullscreen);
+
+        svc.GetProfile(1)!.Folders.Add(new WallpaperFolderConfig { Id = "f1", Name = "FS", Path = folder });
+        svc.Config.PauseTimerOnFullscreen = true;
+        svc.Config.GlobalAutoRotateEnabled = true;
+        svc.Config.GlobalAutoRotateMinutes = 1;
+        svc.SaveConfig();
+
+        var tickMethod = typeof(WallpaperService).GetMethod(
+            "OnRotationTickAsync",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        Assert.NotNull(tickMethod);
+
+        await (Task)tickMethod.Invoke(svc, null)!;
+        Assert.True(svc.IsAutoPausedByFullscreen);
+
+        fullscreen = false;
+        await (Task)tickMethod.Invoke(svc, null)!;
+        Assert.False(svc.IsAutoPausedByFullscreen);
+    }
 }

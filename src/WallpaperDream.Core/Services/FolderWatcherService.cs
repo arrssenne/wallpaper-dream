@@ -103,6 +103,11 @@ public sealed class FolderWatcherService : IDisposable
                             StartWatcherLocked(entry);
                             restarted = true;
                         }
+                        else
+                        {
+                            _currentEntries.RemoveAll(e =>
+                                string.Equals(e.Path, entry.Path, StringComparison.OrdinalIgnoreCase));
+                        }
                     }
                 }
 
@@ -233,7 +238,7 @@ public sealed class FolderWatcherService : IDisposable
 
             try
             {
-                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
                 if (stream.Length > 0)
                 {
                     return true;

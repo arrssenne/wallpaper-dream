@@ -70,9 +70,12 @@
     <sys:String x:Key="S_Screen_CursorNext">🔁 Next Cursor</sys:String>
     <sys:String x:Key="S_Screen_CursorPrev">⏮ Prev Cursor</sys:String>
     <sys:String x:Key="S_Screen_OpenExplorerTip">Open in Explorer</sys:String>
+    <sys:String x:Key="S_Screen_LockBtn">🔒 Lock / Unlock</sys:String>
     <sys:String x:Key="S_Folders_Title">Source folders for this screen</sys:String>
     <sys:String x:Key="S_Folders_Subtitle">Add as many folders as you want (Day, Night, Favorites). Click « 🖼️ Images » to pick a wallpaper in a folder.</sys:String>
     <sys:String x:Key="S_Folders_AddBtn">＋ Add Folder</sys:String>
+    <sys:String x:Key="S_Folders_CopyTo">📋 Copy to...</sys:String>
+    <sys:String x:Key="S_Folders_CopyToTip">Copy this screen's folder list to another screen</sys:String>
     <sys:String x:Key="S_Folder_ActiveBadge">Active</sys:String>
     <sys:String x:Key="S_Folder_Subdirs">Subfolders</sys:String>
     <sys:String x:Key="S_Folder_ImagesBtn">🖼️ Images</sys:String>
@@ -107,7 +110,7 @@
     <sys:String x:Key="S_Api_TestBtn">Test</sys:String>
     <sys:String x:Key="S_Api_SearchLabel">Filter actions:</sys:String>
     <sys:String x:Key="S_Api_SearchClear">Clear</sys:String>
-    <sys:String x:Key="S_Api_TokenNote">Local security: HTTP API requires a per-session token from runtime.json (wallctl.exe handles it automatically).</sys:String>
+    <sys:String x:Key="S_Api_TokenNote">Local security: HTTP API requires header X-WallpaperDream-Token from runtime.json (wallctl.exe handles it automatically).</sys:String>
 
     <!-- Tab 4: Settings -->
     <sys:String x:Key="S_Settings_LangTitle">Language / Langue</sys:String>
@@ -129,6 +132,8 @@
     <sys:String x:Key="S_Settings_GlobalTimer">Global timer (all screens) every</sys:String>
     <sys:String x:Key="S_Settings_Minutes">minutes</sys:String>
     <sys:String x:Key="S_Settings_ApplyTimer">Apply timer</sys:String>
+    <sys:String x:Key="S_Settings_PauseFullscreen">🎮 Auto-pause timer during fullscreen games / videos</sys:String>
+    <sys:String x:Key="S_Settings_PauseFullscreenTip">Detects fullscreen Direct3D / video apps so wallpaper rotation never causes a stutter</sys:String>
     <sys:String x:Key="S_Settings_SafeTitle">SFW Mode — Base Wallpapers per Screen</sys:String>
     <sys:String x:Key="S_Settings_SafeDesc">Pick a base wallpaper for each detected screen. Clicking « 🛡️ SFW Mode » (or hotkey / Stream Deck) toggles these wallpapers across all screens.</sys:String>
     <sys:String x:Key="S_Settings_SafePreviewTip">Enlarge current base wallpaper</sys:String>
@@ -144,9 +149,18 @@
     <sys:String x:Key="S_Settings_ScenesUpdate">📸 Update</sys:String>
     <sys:String x:Key="S_Settings_ScenesRename">Rename</sys:String>
     <sys:String x:Key="S_Settings_ScenesEmpty">No scenes saved yet.</sys:String>
+    <sys:String x:Key="S_Settings_ScheduleTitle">Time-of-Day Schedule (Day / Night)</sys:String>
+    <sys:String x:Key="S_Settings_ScheduleDesc">Automatically switch folders, apply a scene, or toggle SFW mode at set times of day.</sys:String>
+    <sys:String x:Key="S_Settings_ScheduleEnable">Enable daily schedule</sys:String>
+    <sys:String x:Key="S_Settings_ScheduleAdd">+ Add rule</sys:String>
+    <sys:String x:Key="S_Settings_ScheduleEmpty">No schedule rules yet (e.g., 07:00 Day, 20:00 Night).</sys:String>
+    <sys:String x:Key="S_Settings_ScheduleRunNow">▶ Run</sys:String>
     <sys:String x:Key="S_Settings_StorageTitle">Portable Storage &amp; Cache</sys:String>
     <sys:String x:Key="S_Settings_OpenData">📂 Open Data Folder</sys:String>
     <sys:String x:Key="S_Settings_ClearCache">🧹 Clear Cache (thumbnails &amp; rendered)</sys:String>
+    <sys:String x:Key="S_Settings_ExportProfile">📤 Export profile...</sys:String>
+    <sys:String x:Key="S_Settings_ImportProfile">📥 Import profile...</sys:String>
+    <sys:String x:Key="S_Settings_ClearBlacklist">Clear hidden list</sys:String>
     <sys:String x:Key="S_Settings_AboutTitle">About Wallpaper Dream</sys:String>
     <sys:String x:Key="S_Settings_AboutDesc">Native Windows multi-screen manager (.NET 9 WPF) — Made by Arrssenne</sys:String>
     <sys:String x:Key="S_Settings_AboutHint">Clicking (X) hides the app in the System Tray. Use « Quit » to exit completely.</sys:String>
@@ -176,6 +190,9 @@
     <sys:String x:Key="S_Picker_BadgeSfw">SFW</sys:String>
     <sys:String x:Key="S_Picker_SafeBannerDefault">SFW Mode: click an image to set it as base wallpaper.</sys:String>
     <sys:String x:Key="S_Picker_StatusDefault">Left-click: apply immediately • Right-click: options • Esc: close</sys:String>
+    <sys:String x:Key="S_Picker_TabFavorites">⭐ Favorites</sys:String>
+    <sys:String x:Key="S_Picker_ApplyAllUnlocked">Apply to all unlocked screens</sys:String>
+    <sys:String x:Key="S_Picker_ApplySpan">Panoramic Span across all screens</sys:String>
 
     <!-- ImagePreviewWindow -->
     <sys:String x:Key="S_Preview_Title">Wallpaper Dream — Full-Size Preview</sys:String>
@@ -188,6 +205,10 @@
     <sys:String x:Key="S_Preview_ZoomInTip">Zoom in</sys:String>
     <sys:String x:Key="S_Preview_Loading">Loading full resolution...</sys:String>
     <sys:String x:Key="S_Preview_Hint">Wheel: zoom • Click &amp; drag: pan • Arrows ←/→: switch image • Esc: close</sys:String>
+    <sys:String x:Key="S_Preview_FavTip">Toggle favorite (⭐)</sys:String>
+    <sys:String x:Key="S_Preview_BlacklistTip">Hide from random (Never show again)</sys:String>
+    <sys:String x:Key="S_Preview_RecycleTip">Move file to Windows Recycle Bin</sys:String>
+    <sys:String x:Key="S_Preview_ExplorerTip">Show file in Windows Explorer</sys:String>
 
     <!-- AboutWindow -->
     <sys:String x:Key="S_About_WinTitle">About — Wallpaper Dream</sys:String>

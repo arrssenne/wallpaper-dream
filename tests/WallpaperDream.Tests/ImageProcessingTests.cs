@@ -271,4 +271,63 @@ public sealed class ImageProcessingTests : IDisposable
         var updated = ImageProcessingService.TryIdentifyDimensionsCached(srcPath, fi.LastWriteTimeUtc.Ticks + 1, fi.Length);
         Assert.Equal((1200, 900), updated);
     }
+
+    [Fact]
+    public void CleanupOldRenderedFiles_SkipsProtectedPaths()
+    {
+        Directory.CreateDirectory(_tempDir);
+        var paths = new AppPaths(Path.Combine(_tempDir, "cleanup_data"));
+        var imgSvc = new ImageProcessingService(paths);
+
+        var files = new List<string>();
+        DateTime baseTime = DateTime.UtcNow.AddMinutes(-10);
+        for (int i = 0; i < 5; i++)
+        {
+            string f = Path.Combine(paths.RenderedDirectory, $"render_{i}.jpg");
+            File.WriteAllBytes(f, [1, 2, 3, (byte)i]);
+            File.SetLastWriteTimeUtc(f, baseTime.AddMinutes(i));
+            files.Add(f);
+        }
+
+        // Protect the two oldest files (index 0 and 1); keep maxKeep=2 unprotected
+        imgSvc.CleanupOldRenderedFiles(2, [files[0], files[1]]);
+
+        Assert.True(File.Exists(files[0]));
+        Assert.True(File.Exists(files[1]));
+        Assert.False(File.Exists(files[2]));
+        Assert.True(File.Exists(files[3]));
+        Assert.True(File.Exists(files[4]));
+    }
+
+    [Fact]
+    public async Task PreparePanoramicSlicesAsync_MixedLandscapePortraitAndNegativeCoords_OutputsExactMonitorDimensions()
+    {
+        Directory.CreateDirectory(_tempDir);
+        var paths = new AppPaths(Path.Combine(_tempDir, "pano_data"));
+        var imgSvc = new ImageProcessingService(paths);
+
+        string srcPath = Path.Combine(_tempDir, "panoramic.png");
+        using (var img = new Image<Rgba32>(3840, 2160, new Rgba32(139, 92, 246)))
+        {
+            await img.SaveAsPngAsync(srcPath);
+        }
+
+        var targets = new List<MonitorInfo>
+        {
+            new() { Index = 1, DevicePath = "M1", X = 0, Y = 0, Width = 2560, Height = 1440, IsPrimary = true },
+            new() { Index = 2, DevicePath = "M2", X = 2560, Y = 0, Width = 1080, Height = 1920 },
+            new() { Index = 3, DevicePath = "M3", X = -1873, Y = 1440, Width = 1920, Height = 1080 }
+        };
+
+        var slices = await imgSvc.PreparePanoramicSlicesAsync(srcPath, targets);
+
+        Assert.Equal(3, slices.Count);
+        foreach (var mon in targets)
+        {
+            Assert.True(slices.TryGetValue(mon.Index, out string? slicePath));
+            Assert.False(string.IsNullOrWhiteSpace(slicePath));
+            Assert.True(File.Exists(slicePath));
+            Assert.Equal((mon.Width, mon.Height), ImageProcessingService.TryIdentifyDimensions(slicePath));
+        }
+    }
 }
