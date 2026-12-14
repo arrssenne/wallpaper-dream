@@ -227,5 +227,114 @@ public sealed class ConfigAndPathsTests : IDisposable
 
         var reloaded = cfgService.Load();
         Assert.Equal("Lcars", reloaded.Theme);
+
+        cfg.Theme = "Abyssal";
+        cfgService.Save(cfg);
+
+        var reloadedAbyssal = cfgService.Load();
+        Assert.Equal("Abyssal", reloadedAbyssal.Theme);
+    }
+
+    [Fact]
+    public void AbyssalArtworkSetting_DefaultsToPirate_AndPersistsCustomRoundtrip()
+    {
+        var paths = new AppPaths(Path.Combine(_tempDir, "abyssal_art_cfg"));
+        var cfgService = new ConfigService(paths);
+
+        var cfg = cfgService.Load();
+        Assert.Equal("Pirate", cfg.AbyssalArtwork);
+        Assert.Null(cfg.AbyssalCustomImagePath);
+
+        cfg.AbyssalArtwork = "Seedream";
+        cfgService.Save(cfg);
+        Assert.Equal("Seedream", cfgService.Load().AbyssalArtwork);
+
+        cfg.AbyssalArtwork = "Tentacles";
+        cfgService.Save(cfg);
+        Assert.Equal("Tentacles", cfgService.Load().AbyssalArtwork);
+
+        cfg.AbyssalArtwork = "Custom";
+        cfg.AbyssalCustomImagePath = @"C:\Temp\my_custom_abyssal.png";
+        cfgService.Save(cfg);
+
+        var reloaded = cfgService.Load();
+        Assert.Equal("Custom", reloaded.AbyssalArtwork);
+        Assert.Equal(@"C:\Temp\my_custom_abyssal.png", reloaded.AbyssalCustomImagePath);
+    }
+
+    [Fact]
+    public void MainWindowStartupSettings_DefaultAndRoundtripPersist()
+    {
+        var paths = new AppPaths(Path.Combine(_tempDir, "mainwin_cfg"));
+        var cfgService = new ConfigService(paths);
+
+        var cfg = cfgService.Load();
+        Assert.Equal("Remember", cfg.MainWindowStartupMode);
+        Assert.Equal("Auto", cfg.MainWindowTargetScreen);
+        Assert.Null(cfg.MainWindowWidth);
+        Assert.Null(cfg.MainWindowHeight);
+        Assert.False(cfg.MainWindowMaximized);
+
+        cfg.MainWindowStartupMode = "Custom";
+        cfg.MainWindowTargetScreen = @"\\?\DISPLAY#MON3";
+        cfg.MainWindowLeft = 2600;
+        cfg.MainWindowTop = 80;
+        cfg.MainWindowWidth = 1040;
+        cfg.MainWindowHeight = 1620;
+        cfg.MainWindowMaximized = false;
+        cfgService.Save(cfg);
+
+        var reloaded = cfgService.Load();
+        Assert.Equal("Custom", reloaded.MainWindowStartupMode);
+        Assert.Equal(@"\\?\DISPLAY#MON3", reloaded.MainWindowTargetScreen);
+        Assert.Equal(2600, reloaded.MainWindowLeft);
+        Assert.Equal(80, reloaded.MainWindowTop);
+        Assert.Equal(1040, reloaded.MainWindowWidth);
+        Assert.Equal(1620, reloaded.MainWindowHeight);
+        Assert.False(reloaded.MainWindowMaximized);
+    }
+
+    [Fact]
+    public void WindowBoundsCalculator_ComputesTallCustomMaximizedAndClampsDisconnectedMonitor()
+    {
+        var primary = new WindowBoundsCalculator.PixelRect(0, 0, 2560, 1400);
+        var portrait = new WindowBoundsCalculator.PixelRect(2560, -200, 1080, 1880);
+        var allAreas = new[] { primary, portrait };
+
+        var tallCfg = new AppConfig { MainWindowStartupMode = "Tall" };
+        var tall = WindowBoundsCalculator.ComputePlacement(tallCfg, primary, allAreas);
+        Assert.False(tall.Maximize);
+        Assert.Equal(1240, tall.Width);
+        Assert.Equal(1288, tall.Height);
+        Assert.True(tall.Height > tall.Width);
+
+        var customPortraitCfg = new AppConfig
+        {
+            MainWindowStartupMode = "Custom",
+            MainWindowWidth = 1200,
+            MainWindowHeight = 1600
+        };
+        var customOnPortrait = WindowBoundsCalculator.ComputePlacement(customPortraitCfg, portrait, allAreas);
+        Assert.Equal(1080, customOnPortrait.Width);
+        Assert.Equal(1600, customOnPortrait.Height);
+        Assert.Equal(2560, customOnPortrait.Left);
+
+        var maxCfg = new AppConfig { MainWindowStartupMode = "Maximized" };
+        var maxPlacement = WindowBoundsCalculator.ComputePlacement(maxCfg, primary, allAreas);
+        Assert.True(maxPlacement.Maximize);
+
+        var offScreenCfg = new AppConfig
+        {
+            MainWindowStartupMode = "Remember",
+            MainWindowLeft = -5000,
+            MainWindowTop = -5000,
+            MainWindowWidth = 1220,
+            MainWindowHeight = 1260
+        };
+        var clamped = WindowBoundsCalculator.ComputePlacement(offScreenCfg, primary, allAreas);
+        Assert.InRange(clamped.Left, 0, 2560 - clamped.Width);
+        Assert.InRange(clamped.Top, 0, 1400 - clamped.Height);
+        Assert.Equal(1220, clamped.Width);
+        Assert.Equal(1260, clamped.Height);
     }
 }

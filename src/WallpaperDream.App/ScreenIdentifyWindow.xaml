@@ -64,6 +64,36 @@
                             CornerRadius="2,2,2,7" />
                 </StackPanel>
 
+                <Canvas Visibility="{DynamicResource AbyssalChromeVisibility}"
+                        Width="24"
+                        Height="62"
+                        VerticalAlignment="Center"
+                        Margin="0,0,14,0">
+                    <Path Fill="#9333EA"
+                          Stroke="#C084FC"
+                          StrokeThickness="1.2"
+                          StrokeLineJoin="Round"
+                          Data="M 10,58 C 4,45 14,32 14,22 C 14,14 10,9 12,4 C 13,9 18,14 18,22 C 18,32 10,45 16,58 Z" />
+                    <Ellipse Canvas.Left="3.5" Canvas.Top="43.5" Width="5.5" Height="5.5"
+                             Fill="#10B981" Stroke="#6EE7B7" StrokeThickness="1">
+                        <Ellipse.Effect>
+                            <DropShadowEffect Color="#6EE7B7" BlurRadius="6" ShadowDepth="0" Opacity="0.85" />
+                        </Ellipse.Effect>
+                    </Ellipse>
+                    <Ellipse Canvas.Left="15.5" Canvas.Top="27.5" Width="4.5" Height="4.5"
+                             Fill="#10B981" Stroke="#6EE7B7" StrokeThickness="1">
+                        <Ellipse.Effect>
+                            <DropShadowEffect Color="#6EE7B7" BlurRadius="6" ShadowDepth="0" Opacity="0.85" />
+                        </Ellipse.Effect>
+                    </Ellipse>
+                    <Ellipse Canvas.Left="9.5" Canvas.Top="13.5" Width="3.5" Height="3.5"
+                             Fill="#10B981" Stroke="#6EE7B7" StrokeThickness="1">
+                        <Ellipse.Effect>
+                            <DropShadowEffect Color="#6EE7B7" BlurRadius="5" ShadowDepth="0" Opacity="0.85" />
+                        </Ellipse.Effect>
+                    </Ellipse>
+                </Canvas>
+
                 <TextBlock x:Name="NumberText"
                            FontSize="76"
                            FontWeight="Bold"

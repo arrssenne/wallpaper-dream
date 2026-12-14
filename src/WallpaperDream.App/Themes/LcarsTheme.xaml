@@ -35,6 +35,7 @@
     <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
 
     <Visibility x:Key="LcarsChromeVisibility">Visible</Visibility>
+    <Visibility x:Key="AbyssalChromeVisibility">Collapsed</Visibility>
     <FontFamily x:Key="AppFontFamily">Bahnschrift Condensed, Arial Narrow, Segoe UI</FontFamily>
 
     <Style TargetType="Window">

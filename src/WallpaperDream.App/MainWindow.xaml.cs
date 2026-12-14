@@ -90,9 +90,12 @@ public partial class MainWindow : Window
     private readonly Action _exitApp;
 
     private readonly DispatcherTimer _countdownTimer;
+    private readonly DispatcherTimer _windowBoundsSaveTimer;
 
     private int _selectedScreenIndex = 1;
     private bool _loadingUi;
+    private bool _windowPlacementInitialized;
+    private bool _applyingWindowBounds;
     private string? _capturingActionId;
     private DateTime _hotkeyBannerPreserveUntilUtc;
     private List<StreamDeckActionVm> _allStreamDeckActions = [];
@@ -112,6 +115,7 @@ public partial class MainWindow : Window
     {
         _loadingUi = true;
         InitializeComponent();
+        WindowStartupLocation = WindowStartupLocation.Manual;
         _loadingUi = false;
         _paths = paths;
         _wallpaperService = wallpaperService;
@@ -128,11 +132,24 @@ public partial class MainWindow : Window
         Icon = System.Windows.Media.Imaging.BitmapFrame.Create(
             new Uri("pack://application:,,,/Assets/app_icon.ico", UriKind.Absolute));
 
+        _windowBoundsSaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+        _windowBoundsSaveTimer.Tick += (_, _) =>
+        {
+            _windowBoundsSaveTimer.Stop();
+            CaptureMainWindowBoundsIfRememberMode(saveToDisk: true);
+        };
+
         SourceInitialized += (_, _) =>
         {
             var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
             WindowInterop.EnableDarkTitleBar(hwnd);
+            ApplyMainWindowPlacement(deferMaximize: true);
+            _windowPlacementInitialized = true;
         };
+
+        LocationChanged += (_, _) => OnMainWindowBoundsMutated();
+        SizeChanged += (_, _) => OnMainWindowBoundsMutated();
+        StateChanged += (_, _) => OnMainWindowBoundsMutated();
 
         MainMonitorMap.MonitorSelected += async idx =>
         {
@@ -195,12 +212,14 @@ public partial class MainWindow : Window
         ((App)System.Windows.Application.Current).ThemeChanged += OnThemeChanged;
 
         RefreshAll();
+        ApplyAbyssalArtworkToChrome();
     }
 
     private void Window_Closing(object? sender, CancelEventArgs e)
     {
         if (!_allowRealClose())
         {
+            CaptureMainWindowBoundsIfRememberMode(saveToDisk: true);
             e.Cancel = true;
             Hide();
         }
@@ -210,11 +229,13 @@ public partial class MainWindow : Window
     {
         ((App)System.Windows.Application.Current).ThemeChanged -= OnThemeChanged;
         _countdownTimer.Stop();
+        _windowBoundsSaveTimer.Stop();
     }
 
     private void OnThemeChanged()
     {
         ApplyMonitorPreviewLayout();
+        ApplyAbyssalArtworkToChrome();
         SafeModeBtn.Style = (Style)FindResource(_wallpaperService.IsSafeModeActive ? "WarningButton" : "EmeraldButton");
     }
 
@@ -523,7 +544,24 @@ public partial class MainWindow : Window
     private void RefreshSettingsTab()
     {
         SelectComboByTag(LanguageCombo, Loc.NormalizeLanguage(_wallpaperService.Config.Language));
-        SelectComboByTag(ThemeCombo, string.Equals(_wallpaperService.Config.Theme, "Lcars", StringComparison.OrdinalIgnoreCase) ? "Lcars" : "Obsidian");
+        SelectComboByTag(ThemeCombo, App.NormalizeTheme(_wallpaperService.Config.Theme));
+        string abyssalArt = App.NormalizeAbyssalArtwork(_wallpaperService.Config.AbyssalArtwork);
+        SelectComboByTag(AbyssalArtworkCombo, abyssalArt);
+        UpdateAbyssalCustomRowUi(abyssalArt);
+        ApplyAbyssalArtworkToChrome();
+
+        string winMode = WindowBoundsCalculator.NormalizeStartupMode(_wallpaperService.Config.MainWindowStartupMode);
+        SelectComboByTag(MainWindowStartupModeCombo, winMode);
+        PopulateMainWindowScreenCombo();
+        if (!MainWinWidthBox.IsKeyboardFocused)
+        {
+            MainWinWidthBox.Text = (_wallpaperService.Config.MainWindowWidth ?? 1220).ToString(CultureInfo.InvariantCulture);
+        }
+        if (!MainWinHeightBox.IsKeyboardFocused)
+        {
+            MainWinHeightBox.Text = (_wallpaperService.Config.MainWindowHeight ?? 1260).ToString(CultureInfo.InvariantCulture);
+        }
+        UpdateCurrentBoundsReadout();
         StartWithWindowsCheck.IsChecked = StartupInterop.IsStartupEnabled();
         KeepPickerOpenSettingCheck.IsChecked = _wallpaperService.Config.KeepPickerOpenOnApply;
         GlobalAutoRotateCheck.IsChecked = _wallpaperService.Config.GlobalAutoRotateEnabled;
@@ -1485,7 +1523,7 @@ public partial class MainWindow : Window
         if (_loadingUi) return;
         if (ThemeCombo.SelectedItem is ComboBoxItem item && item.Tag is string themeTag)
         {
-            string normalized = string.Equals(themeTag, "Lcars", StringComparison.OrdinalIgnoreCase) ? "Lcars" : "Obsidian";
+            string normalized = App.NormalizeTheme(themeTag);
             _wallpaperService.Config.Theme = normalized;
             ((App)System.Windows.Application.Current).ApplyTheme(normalized);
             _wallpaperService.SaveUiPreferences();
@@ -1493,6 +1531,110 @@ public partial class MainWindow : Window
                 $"Visual theme switched to {normalized}.",
                 $"Thème visuel changé vers {normalized}.");
         }
+    }
+
+    private void AbyssalArtworkCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingUi) return;
+        if (AbyssalArtworkCombo.SelectedItem is ComboBoxItem item && item.Tag is string artTag)
+        {
+            string normalized = App.NormalizeAbyssalArtwork(artTag);
+            _wallpaperService.Config.AbyssalArtwork = normalized;
+            UpdateAbyssalCustomRowUi(normalized);
+
+            if (normalized == "Custom" &&
+                (string.IsNullOrWhiteSpace(_wallpaperService.Config.AbyssalCustomImagePath) ||
+                 !File.Exists(_wallpaperService.Config.AbyssalCustomImagePath)))
+            {
+                if (!PickCustomAbyssalImage())
+                {
+                    ApplyAbyssalArtworkToChrome();
+                    ((App)System.Windows.Application.Current).NotifyAbyssalArtworkChanged();
+                    _wallpaperService.SaveUiPreferences();
+                    return;
+                }
+            }
+
+            ApplyAbyssalArtworkToChrome();
+            ((App)System.Windows.Application.Current).NotifyAbyssalArtworkChanged();
+            _wallpaperService.SaveUiPreferences();
+            FooterStatusText.Text = Loc.T(
+                $"Abyssal artwork switched to {normalized}.",
+                $"Illustration Abyssal changée vers {normalized}.");
+        }
+    }
+
+    private void BrowseAbyssalImage_Click(object sender, RoutedEventArgs e)
+    {
+        PickCustomAbyssalImage();
+    }
+
+    private bool PickCustomAbyssalImage()
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = Loc.T("Choose custom Abyssal illustration", "Choisir une illustration Abyssal personnalisée"),
+            Filter = "Images (*.png;*.jpg;*.jpeg;*.webp;*.bmp)|*.png;*.jpg;*.jpeg;*.webp;*.bmp|All files (*.*)|*.*"
+        };
+
+        if (!string.IsNullOrWhiteSpace(_wallpaperService.Config.AbyssalCustomImagePath))
+        {
+            string? dir = Path.GetDirectoryName(_wallpaperService.Config.AbyssalCustomImagePath);
+            if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
+            {
+                dlg.InitialDirectory = dir;
+            }
+        }
+
+        if (dlg.ShowDialog(this) != true)
+        {
+            return false;
+        }
+
+        _wallpaperService.Config.AbyssalArtwork = "Custom";
+        _wallpaperService.Config.AbyssalCustomImagePath = dlg.FileName;
+
+        _loadingUi = true;
+        try
+        {
+            SelectComboByTag(AbyssalArtworkCombo, "Custom");
+            UpdateAbyssalCustomRowUi("Custom");
+        }
+        finally
+        {
+            _loadingUi = false;
+        }
+
+        ApplyAbyssalArtworkToChrome();
+        ((App)System.Windows.Application.Current).NotifyAbyssalArtworkChanged();
+        _wallpaperService.SaveUiPreferences();
+        FooterStatusText.Text = Loc.T(
+            $"Custom Abyssal illustration loaded: {Path.GetFileName(dlg.FileName)}",
+            $"Illustration Abyssal personnalisée chargée : {Path.GetFileName(dlg.FileName)}");
+        return true;
+    }
+
+    private void UpdateAbyssalCustomRowUi(string normalizedArtwork)
+    {
+        AbyssalCustomRow.Visibility = normalizedArtwork == "Custom" ? Visibility.Visible : Visibility.Collapsed;
+        string? customPath = _wallpaperService.Config.AbyssalCustomImagePath;
+        AbyssalCustomPathText.Text = string.IsNullOrWhiteSpace(customPath)
+            ? Loc.T("No custom image selected yet.", "Aucune image personnalisée sélectionnée.")
+            : customPath;
+        AbyssalCustomPathText.ToolTip = customPath;
+    }
+
+    private void ApplyAbyssalArtworkToChrome()
+    {
+        string artwork = App.NormalizeAbyssalArtwork(_wallpaperService.Config.AbyssalArtwork);
+        AbyssalSideImage.Source = App.LoadAbyssalSideImage(artwork, _wallpaperService.Config.AbyssalCustomImagePath);
+        AbyssalSideChrome.Width = artwork == "Tentacles" ? 168 : 200;
+        AbyssalSideImage.HorizontalAlignment = artwork == "Tentacles"
+            ? System.Windows.HorizontalAlignment.Left
+            : System.Windows.HorizontalAlignment.Center;
+        AbyssalSideImage.VerticalAlignment = artwork == "Tentacles"
+            ? System.Windows.VerticalAlignment.Bottom
+            : System.Windows.VerticalAlignment.Center;
     }
 
     private void PreviewModeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1553,6 +1695,333 @@ public partial class MainWindow : Window
     {
         if (_loadingUi) return;
         _wallpaperService.SaveUiPreferences();
+    }
+
+    private void OnMainWindowBoundsMutated()
+    {
+        if (!_windowPlacementInitialized || !IsVisible || _applyingWindowBounds || WindowState == WindowState.Minimized)
+        {
+            return;
+        }
+
+        UpdateCurrentBoundsReadout();
+        _windowBoundsSaveTimer.Stop();
+        _windowBoundsSaveTimer.Start();
+    }
+
+    private void PopulateMainWindowScreenCombo()
+    {
+        MainWindowScreenCombo.Items.Clear();
+        MainWindowScreenCombo.Items.Add(new ComboBoxItem
+        {
+            Content = Loc.T("Automatic (last monitor / primary)", "Automatique (dernier écran / principal)"),
+            Tag = "Auto"
+        });
+
+        foreach (var mon in _wallpaperService.Monitors)
+        {
+            string primaryTag = mon.IsPrimary ? Loc.T("Primary", "Principal") : string.Empty;
+            string meta = string.IsNullOrEmpty(primaryTag)
+                ? $"{mon.ResolutionText} • {mon.OrientationLabel}"
+                : $"{mon.ResolutionText} • {mon.OrientationLabel} • {primaryTag}";
+            MainWindowScreenCombo.Items.Add(new ComboBoxItem
+            {
+                Content = Loc.T($"Screen {mon.Index} — {mon.DisplayName} ({meta})", $"Écran {mon.Index} — {mon.DisplayName} ({meta})"),
+                Tag = mon.DevicePath
+            });
+        }
+
+        string target = string.IsNullOrWhiteSpace(_wallpaperService.Config.MainWindowTargetScreen)
+            ? "Auto"
+            : _wallpaperService.Config.MainWindowTargetScreen;
+        SelectComboByTag(MainWindowScreenCombo, target);
+        if (MainWindowScreenCombo.SelectedIndex < 0 && MainWindowScreenCombo.Items.Count > 0)
+        {
+            MainWindowScreenCombo.SelectedIndex = 0;
+        }
+    }
+
+    private (WindowBoundsCalculator.PixelRect TargetArea, List<WindowBoundsCalculator.PixelRect> AllAreas) ResolveTargetAndAllWorkAreas()
+    {
+        var screens = System.Windows.Forms.Screen.AllScreens;
+        var allAreas = new List<WindowBoundsCalculator.PixelRect>(screens.Length);
+        foreach (var sc in screens)
+        {
+            var wa = sc.WorkingArea;
+            allAreas.Add(new WindowBoundsCalculator.PixelRect(wa.Left, wa.Top, wa.Width, wa.Height));
+        }
+
+        System.Windows.Forms.Screen? chosen = null;
+        string targetKey = _wallpaperService.Config.MainWindowTargetScreen ?? "Auto";
+        if (!string.Equals(targetKey, "Auto", StringComparison.OrdinalIgnoreCase))
+        {
+            var mon = _wallpaperService.Monitors.FirstOrDefault(m =>
+                string.Equals(m.DevicePath, targetKey, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(m.GdiName, targetKey, StringComparison.OrdinalIgnoreCase));
+            if (mon is not null)
+            {
+                chosen = screens.FirstOrDefault(s =>
+                    string.Equals(s.DeviceName, mon.GdiName, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+
+        chosen ??= System.Windows.Forms.Screen.PrimaryScreen ?? screens.FirstOrDefault();
+        if (chosen is null)
+        {
+            var fallback = new WindowBoundsCalculator.PixelRect(0, 0, 1920, 1040);
+            allAreas.Add(fallback);
+            return (fallback, allAreas);
+        }
+
+        var cwa = chosen.WorkingArea;
+        return (new WindowBoundsCalculator.PixelRect(cwa.Left, cwa.Top, cwa.Width, cwa.Height), allAreas);
+    }
+
+    private void ApplyMainWindowPlacement(bool deferMaximize)
+    {
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+
+        var (targetArea, allAreas) = ResolveTargetAndAllWorkAreas();
+        var placement = WindowBoundsCalculator.ComputePlacement(
+            _wallpaperService.Config,
+            targetArea,
+            allAreas,
+            (int)MinWidth,
+            (int)MinHeight);
+
+        _applyingWindowBounds = true;
+        try
+        {
+            if (WindowState == WindowState.Maximized)
+            {
+                WindowState = WindowState.Normal;
+            }
+
+            WindowInterop.SetWindowBoundsPhysicalPixels(hwnd, placement.Left, placement.Top, placement.Width, placement.Height);
+
+            if (placement.Maximize)
+            {
+                if (deferMaximize)
+                {
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        _applyingWindowBounds = true;
+                        try
+                        {
+                            WindowState = WindowState.Maximized;
+                            UpdateCurrentBoundsReadout();
+                        }
+                        finally
+                        {
+                            _applyingWindowBounds = false;
+                        }
+                    }, DispatcherPriority.Loaded);
+                }
+                else
+                {
+                    WindowState = WindowState.Maximized;
+                }
+            }
+        }
+        finally
+        {
+            _applyingWindowBounds = false;
+        }
+
+        UpdateCurrentBoundsReadout();
+    }
+
+    private void CaptureMainWindowBoundsIfRememberMode(bool saveToDisk)
+    {
+        if (_applyingWindowBounds || WindowState == WindowState.Minimized) return;
+
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+
+        bool isMaximized = WindowState == WindowState.Maximized;
+        if (!WindowInterop.GetWindowBoundsPhysicalPixels(hwnd, out int left, out int top, out int width, out int height))
+        {
+            return;
+        }
+
+        if (!string.Equals(
+                WindowBoundsCalculator.NormalizeStartupMode(_wallpaperService.Config.MainWindowStartupMode),
+                "Remember",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _wallpaperService.Config.MainWindowMaximized = isMaximized;
+        if (!isMaximized)
+        {
+            _wallpaperService.Config.MainWindowLeft = left;
+            _wallpaperService.Config.MainWindowTop = top;
+            _wallpaperService.Config.MainWindowWidth = width;
+            _wallpaperService.Config.MainWindowHeight = height;
+        }
+
+        UpdateCurrentBoundsReadout();
+        if (saveToDisk)
+        {
+            _wallpaperService.SaveUiPreferences();
+        }
+    }
+
+    private void UpdateCurrentBoundsReadout()
+    {
+        if (MainWinCurrentBoundsText is null) return;
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (hwnd != IntPtr.Zero &&
+            WindowInterop.GetWindowBoundsPhysicalPixels(hwnd, out int left, out int top, out int width, out int height))
+        {
+            string maxTag = WindowState == WindowState.Maximized ? " [Max]" : string.Empty;
+            MainWinCurrentBoundsText.Text = Loc.T(
+                $"Current: {width}×{height} @ ({left}, {top}){maxTag}",
+                $"Actuelle : {width}×{height} à ({left}, {top}){maxTag}");
+        }
+    }
+
+    private void MainWindowStartupModeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingUi) return;
+        if (MainWindowStartupModeCombo.SelectedItem is ComboBoxItem item && item.Tag is string rawMode)
+        {
+            string normalized = WindowBoundsCalculator.NormalizeStartupMode(rawMode);
+            _wallpaperService.Config.MainWindowStartupMode = normalized;
+            if (normalized is "Tall" or "Maximized" or "Default")
+            {
+                ApplyMainWindowPlacement(deferMaximize: false);
+            }
+            _wallpaperService.SaveUiPreferences();
+            FooterStatusText.Text = Loc.T(
+                $"Main window startup mode set to {normalized}.",
+                $"Mode d'ouverture de la fenêtre réglé sur {normalized}.");
+        }
+    }
+
+    private void MainWindowScreenCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingUi) return;
+        if (MainWindowScreenCombo.SelectedItem is ComboBoxItem item && item.Tag is string screenTag)
+        {
+            _wallpaperService.Config.MainWindowTargetScreen = string.IsNullOrWhiteSpace(screenTag) ? "Auto" : screenTag;
+            ApplyMainWindowPlacement(deferMaximize: false);
+            _wallpaperService.SaveUiPreferences();
+            FooterStatusText.Text = Loc.T(
+                "Main window target monitor updated.",
+                "Écran d'ouverture de la fenêtre mis à jour.");
+        }
+    }
+
+    private void MainWindowPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string raw }) return;
+
+        if (string.Equals(raw, "Maximized", StringComparison.OrdinalIgnoreCase))
+        {
+            _wallpaperService.Config.MainWindowStartupMode = "Maximized";
+            _wallpaperService.Config.MainWindowMaximized = true;
+        }
+        else
+        {
+            var parts = raw.Split('x', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length == 2 &&
+                int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int w) &&
+                int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int h))
+            {
+                _wallpaperService.Config.MainWindowStartupMode = "Custom";
+                _wallpaperService.Config.MainWindowWidth = w;
+                _wallpaperService.Config.MainWindowHeight = h;
+                _wallpaperService.Config.MainWindowMaximized = false;
+            }
+        }
+
+        _loadingUi = true;
+        try
+        {
+            SelectComboByTag(MainWindowStartupModeCombo, _wallpaperService.Config.MainWindowStartupMode);
+            if (_wallpaperService.Config.MainWindowWidth is int cw)
+            {
+                MainWinWidthBox.Text = cw.ToString(CultureInfo.InvariantCulture);
+            }
+            if (_wallpaperService.Config.MainWindowHeight is int ch)
+            {
+                MainWinHeightBox.Text = ch.ToString(CultureInfo.InvariantCulture);
+            }
+        }
+        finally
+        {
+            _loadingUi = false;
+        }
+
+        ApplyMainWindowPlacement(deferMaximize: false);
+        _wallpaperService.SaveUiPreferences();
+        FooterStatusText.Text = Loc.T(
+            $"Window preset applied ({raw}).",
+            $"Format de fenêtre appliqué ({raw}).");
+    }
+
+    private void CaptureMainWindowBounds_Click(object sender, RoutedEventArgs e)
+    {
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero ||
+            !WindowInterop.GetWindowBoundsPhysicalPixels(hwnd, out int left, out int top, out int width, out int height))
+        {
+            return;
+        }
+
+        _wallpaperService.Config.MainWindowLeft = left;
+        _wallpaperService.Config.MainWindowTop = top;
+        _wallpaperService.Config.MainWindowWidth = width;
+        _wallpaperService.Config.MainWindowHeight = height;
+        _wallpaperService.Config.MainWindowMaximized = WindowState == WindowState.Maximized;
+
+        _loadingUi = true;
+        try
+        {
+            MainWinWidthBox.Text = width.ToString(CultureInfo.InvariantCulture);
+            MainWinHeightBox.Text = height.ToString(CultureInfo.InvariantCulture);
+        }
+        finally
+        {
+            _loadingUi = false;
+        }
+
+        _wallpaperService.SaveUiPreferences();
+        UpdateCurrentBoundsReadout();
+        FooterStatusText.Text = Loc.T(
+            $"Captured current window bounds: {width}×{height} @ ({left}, {top}).",
+            $"Taille actuelle capturée : {width}×{height} à ({left}, {top}).");
+    }
+
+    private void ApplyMainWindowPlacementNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (int.TryParse(MainWinWidthBox.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int w))
+        {
+            _wallpaperService.Config.MainWindowWidth = Math.Max((int)MinWidth, w);
+        }
+        if (int.TryParse(MainWinHeightBox.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int h))
+        {
+            _wallpaperService.Config.MainWindowHeight = Math.Max((int)MinHeight, h);
+        }
+
+        string mode = WindowBoundsCalculator.NormalizeStartupMode(_wallpaperService.Config.MainWindowStartupMode);
+        if (mode == "Remember")
+        {
+            mode = "Custom";
+            _wallpaperService.Config.MainWindowStartupMode = "Custom";
+            _loadingUi = true;
+            try { SelectComboByTag(MainWindowStartupModeCombo, "Custom"); }
+            finally { _loadingUi = false; }
+        }
+
+        ApplyMainWindowPlacement(deferMaximize: false);
+        _wallpaperService.SaveUiPreferences();
+        FooterStatusText.Text = Loc.T(
+            "Main window size and monitor applied.",
+            "Taille et écran de la fenêtre appliqués.");
     }
 
     private void MonitorPreviewSplitter_DragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e)

@@ -12,7 +12,7 @@
     <AssemblyName>WallpaperDream</AssemblyName>
     <ApplicationIcon>Assets\app_icon.ico</ApplicationIcon>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <Version>1.4.0</Version>
+    <Version>1.5.0</Version>
     <Authors>Arrssenne</Authors>
     <Product>Wallpaper Dream</Product>
   </PropertyGroup>
@@ -23,6 +23,13 @@
 
   <ItemGroup>
     <Resource Include="Assets\app_icon.ico" />
+    <Resource Include="Assets\abyssal_side.png" />
+    <Resource Include="Assets\abyssal_banner_left.png" />
+    <Resource Include="Assets\abyssal_banner_right.png" />
+    <Resource Include="Assets\abyssal_tentacles_side.png" />
+    <Resource Include="Assets\abyssal_tentacles_banner_left.png" />
+    <Resource Include="Assets\abyssal_tentacles_banner_right.png" />
+    <Resource Include="Assets\abyssal_seedream_side.png" />
   </ItemGroup>
 
 </Project>

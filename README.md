@@ -1,6 +1,6 @@
 # Wallpaper Dream
 
-> **Version:** `v1.4.0` • **Author / Auteur:** [Arrssenne](https://github.com/arrssenne) • **Platform:** Windows 10/11 (x64)
+> **Version:** `v1.5.0` • **Author / Auteur:** [Arrssenne](https://github.com/arrssenne) • **Platform:** Windows 10/11 (x64)
 
 [English](#english) • [Français](#français)
 
@@ -12,8 +12,9 @@ Lightweight native Windows background manager (**C# / .NET 9 WPF**) running in t
 
 ### Key Features
 
-- **Live Visual Themes / Skins (`Obsidian` & Star Trek-inspired `LCARS`):** switch instantly in **Settings** without restarting between the default **Obsidian (Violet / Emerald)** theme and an authentic **LCARS (Starship Console)** interface (pure black background, amber/peach/lavender pill buttons with condensed black typography, swept LCARS elbow & segmented rail chrome, plus themed OSD & Tray menus).
+- **Live Visual Themes / Skins (`Obsidian`, `LCARS`, & `Abyssal Tentacles`):** switch instantaneously in **Settings** without restarting between **Obsidian (Violet / Emerald)**, **LCARS (Starship Console)**, and **Abyssal Tentacles (Purple / Bioluminescent Green)** with matching cards, overlays, Tray menus, and a live-selectable **Abyssal illustration** switcher (**Pirate Galleon, Mermaids & Tentacles**, **Seedream 5.5 1:3**, **Pure Abyssal Tentacles**, or any **Custom PNG/JPG/WebP**).
 - **Large Screen Previews & Per-Screen Lock (`MonitorMapControl`):** side-by-side preview cards (`5×` larger and easier to read, with badge, lock toggle `🔒`/`🔓`, and zoom loupe `🔍` above the image so nothing overlaps), customizable height & layout (**Cards** vs **Physical Map**) in **Settings**, draggable `GridSplitter`, and per-screen lock to skip Global Random and auto-rotation timers.
+- **Main Window Startup Size & Monitor (`WindowBoundsCalculator`):** choose how and where the app opens (**Remember last size & position**, **Tall ~92% of monitor height**, **Maximized**, **Custom Width × Height**, or **Classic `1180×880`**), pick your target monitor (`Auto` or any connected display), apply quick size presets (`1180×880`, `1220×1260`, `1000×1600`, `Maximized`), or capture current window bounds with DPI-exact multi-monitor placement and off-screen safety clamping.
 - **Dynamic multi-monitor support (`1..N` screens) & Screen Identify OSD:** automatically detects connected displays (resolution, landscape/portrait orientation, physical layout), binds settings reliably by PnP hardware `DevicePath` via Windows `IDesktopWallpaper` COM API, and flashes screen numbers (`1 / 2 / 3`) on demand via **`🖥️ Identify`**.
 - **Unlimited folders, Drag & Drop & real-time watching:** assign as many source folders per screen as you want (e.g., *Day*, *Night*, *Favorites*) with optional subfolders, **drag & drop images directly onto screen cards** or folders into the list, **Copy folders to another screen**, auto-saving screen settings, quick **Open in Explorer (`📂`)** buttons, live `FileSystemWatcher` detection (`640 px` debounced prewarming), and anti-repeat **Previous / Next** history.
 - **Quick Visual Picker, Favorites/Blacklist & full-screen loupe:** virtualized high-clarity thumbnail grid (`640 px` Lanczos3 cache, `.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`, automatic EXIF orientation), instant search/sort/persisted orientation filtering (`All / Match Screen / Landscape / Portrait`), **⭐ Favorites** virtual tab, **ACTIVE / SFW / ⭐** badges, hide (**Blacklist `🚫`**) or send to **Windows Recycle Bin (`🗑️`)**, apply to all unlocked screens, keyboard navigation (`←/→/↑/↓`, `Enter`, `Space`, `F`, `Del`, `Ctrl+F`, `Esc`), and full-resolution zoomable preview (**`🔍`** or middle-click) with curation controls.
@@ -33,7 +34,7 @@ Lightweight native Windows background manager (**C# / .NET 9 WPF**) running in t
 
 #### Option 1 — Standalone build (recommended, no installation required)
 
-1. Download `WallpaperDream_v1.4.0_win-x64.zip` from **[Releases](https://github.com/arrssenne/wallpaper-dream/releases)**.
+1. Download `WallpaperDream_v1.5.0_win-x64.zip` from **[Releases](https://github.com/arrssenne/wallpaper-dream/releases)**.
 2. Extract the archive anywhere.
 3. Run `WallpaperDream.exe` (no `.NET` runtime installation required).
 
@@ -48,7 +49,7 @@ cd wallpaper-dream
 
 - **Quick dev launch:** double-click `Lancer_Wallpaper_Dream.bat` or run `Build_Dev.bat` (outputs `app\WallpaperDream.exe` and `app\wallctl.exe`).
 - **Standalone publish (`SingleFile win-x64`):** run `Publier_Autonome.bat` (outputs `dist\WallpaperDream.exe` and `dist\wallctl.exe`).
-- **Unit tests (`54 passed`):**
+- **Unit tests (`57 passed`):**
   ```powershell
   dotnet test WallpaperDream.sln -c Release
   ```
@@ -79,7 +80,7 @@ Copy ready-to-use commands directly from the **Stream Deck & API** tab (`wallctl
 - `WallpaperDream.sln` — .NET 9 solution
 - `Directory.Build.props` — Redirects intermediate `bin`/`obj` folders to `%TEMP%\WallpaperDream_build`
 - `src/WallpaperDream.Core/` — Multi-monitor engine, image processing (`SixLabors.ImageSharp`), folder watchers, local HTTP API, and Win32/COM interop
-- `src/WallpaperDream.App/` — WPF UI (`MainWindow`, `PickerWindow`, `ImagePreviewWindow`, `ScreenIdentifyWindow`, `AboutWindow`, `FeedbackWindow`, `MonitorMapControl`, `CursorPulseWindow`, `TrayIconManager`), `Themes/{DarkTheme,LcarsTheme}.xaml`, and `Resources/Strings.{en,fr}.xaml`
+- `src/WallpaperDream.App/` — WPF UI (`MainWindow`, `PickerWindow`, `ImagePreviewWindow`, `ScreenIdentifyWindow`, `AboutWindow`, `FeedbackWindow`, `MonitorMapControl`, `CursorPulseWindow`, `TrayIconManager`), `Themes/{DarkTheme,LcarsTheme,AbyssalTheme}.xaml`, and `Resources/Strings.{en,fr}.xaml`
 - `src/WallpaperDream.Cli/` — Silent CLI client (`wallctl.exe`)
 - `tests/WallpaperDream.Tests/` — xUnit test suite
 - `Build_Dev.bat`, `Lancer_Wallpaper_Dream.bat`, `Publier_Autonome.bat` — Windows build and publish scripts
@@ -97,8 +98,9 @@ Gestionnaire natif Windows léger (**C# / .NET 9 WPF**) fonctionnant en arrière
 
 ### Fonctionnalités principales
 
-- **Thèmes visuels en direct (`Obsidian` & `LCARS` façon Star Trek) :** basculez en un clic dans **Paramètres** sans redémarrer entre le thème **Obsidian (Violet / Émeraude)** par défaut et un authentique terminal **LCARS** (fond noir pur, boutons pilules ambre/pêche/lavande/bleu-violet avec texte noir condensé, coude balayé et rail latéral segmenté, OSD et Tray assortis).
+- **Thèmes visuels en direct (`Obsidian`, `LCARS` & `Tentacules Abyssales`) :** basculez en un clic dans **Paramètres** sans redémarrer entre **Obsidian (Violet / Émeraude)**, **LCARS (Terminal Star Trek)** et **Tentacules Abyssales (Mauve / Vert bioluminescent)** avec cartes, OSD, System Tray assortis et sélecteur d'**Illustration Abyssal** en direct (**Galion Pirate, Sirènes & Tentacules**, **Seedream 5.5 1:3**, **Tentacules Abyssales pures** ou **Image personnalisée PNG/JPG/WebP**).
 - **Grands aperçus des écrans & verrouillage par écran (`MonitorMapControl`) :** grandes cartes d'aperçu côte à côte (badge, bouton **`🔒`/`🔓`** et loupe **`🔍`** placés au-dessus de l'image sans chevauchement), hauteur & style réglables (**Grandes cartes** ou **Schéma physique**) dans **Paramètres**, barre glissable `GridSplitter`, et verrouillage par écran pour protéger un moniteur de l'aléatoire global et des minuteries.
+- **Fenêtre principale (ouverture, taille & écran) :** choisissez comment et sur quel écran le programme s'ouvre (**Mémoriser taille & position**, **Fenêtre haute ~92 %**, **Maximisée**, **Taille personnalisée** ou **Classique `1180×880`**), sélectionnez l'écran cible (`Automatique` ou n'importe quel moniteur), appliquez des préréglages rapides (`1180×880`, `1220×1260`, `1000×1600`, `Maximisée`) ou capturez la taille actuelle avec positionnement physique multi-DPI et sécurité anti-hors-écran.
 - **Multi-écrans dynamique (`1..N` moniteurs) & identification OSD :** détection automatique des écrans (résolution, orientation paysage/portrait, position physique), association stable par identifiant matériel PnP via l'API COM Windows `IDesktopWallpaper`, et affichage temporaire du numéro `1 / 2 / 3` sur chaque moniteur via **`🖥️ Identifier`**.
 - **Dossiers illimités, Glisser-déposer & surveillance temps réel :** assignez autant de dossiers que vous voulez par écran (ex. *Jour*, *Nuit*, *Favoris*) avec sous-dossiers optionnels, **glissez-déposez une image directement sur une carte d'écran** ou un dossier dans la liste, **Copier les dossiers vers un autre écran**, sauvegarde fluide des réglages d'écran, boutons **Ouvrir dans l'Explorateur (`📂`)**, détection automatique des nouveaux fichiers (`FileSystemWatcher`, préchauffage `640 px` avec debounce) et historique **Précédent / Suivant**.
 - **Sélecteur visuel rapide, Favoris/Liste noire & loupe plein écran :** grille virtualisée de miniatures haute netteté (`640 px` Lanczos3 en cache, `.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`, correction EXIF automatique), recherche/tri/filtre d'orientation mémorisé (`Toutes / Adaptées à l'écran / Paysage / Portrait`), onglet virtuel **⭐ Favoris**, badges **ACTIF / SFW / ⭐**, masquer (**Liste noire `🚫`**) ou envoyer à la **Corbeille Windows (`🗑️`)**, appliquer sur tous les écrans déverrouillés, navigation au clavier (`←/→/↑/↓`, `Entrée`, `Espace`, `F`, `Suppr`, `Ctrl+F`, `Échap`) et aperçu grand format zoomable (**`🔍`** ou clic molette).
@@ -118,7 +120,7 @@ Gestionnaire natif Windows léger (**C# / .NET 9 WPF**) fonctionnant en arrière
 
 #### Option 1 — Version autonome (recommandée, sans installation)
 
-1. Téléchargez `WallpaperDream_v1.4.0_win-x64.zip` depuis la section **[Releases](https://github.com/arrssenne/wallpaper-dream/releases)**.
+1. Téléchargez `WallpaperDream_v1.5.0_win-x64.zip` depuis la section **[Releases](https://github.com/arrssenne/wallpaper-dream/releases)**.
 2. Extrayez l'archive dans le dossier de votre choix.
 3. Lancez `WallpaperDream.exe` (aucune installation du runtime `.NET` requise).
 
@@ -133,7 +135,7 @@ cd wallpaper-dream
 
 - **Lancement rapide (dev) :** double-cliquez sur `Lancer_Wallpaper_Dream.bat` ou exécutez `Build_Dev.bat` (génère `app\WallpaperDream.exe` et `app\wallctl.exe`).
 - **Publication autonome (`SingleFile win-x64`) :** exécutez `Publier_Autonome.bat` (génère `dist\WallpaperDream.exe` et `dist\wallctl.exe`).
-- **Tests unitaires (`54 passed`) :**
+- **Tests unitaires (`57 passed`) :**
   ```powershell
   dotnet test WallpaperDream.sln -c Release
   ```
@@ -164,7 +166,7 @@ L'application expose des commandes prêtes à copier depuis l'onglet **Stream De
 - `WallpaperDream.sln` — Solution .NET 9
 - `Directory.Build.props` — Redirection des dossiers intermédiaires `bin`/`obj` vers `%TEMP%\WallpaperDream_build`
 - `src/WallpaperDream.Core/` — Moteur multi-écrans, traitement d'images (`SixLabors.ImageSharp`), surveillance dossiers, API HTTP et interop Win32/COM
-- `src/WallpaperDream.App/` — Interface WPF (`MainWindow`, `PickerWindow`, `ImagePreviewWindow`, `ScreenIdentifyWindow`, `AboutWindow`, `FeedbackWindow`, `MonitorMapControl`, `CursorPulseWindow`, `TrayIconManager`), thèmes `Themes/{DarkTheme,LcarsTheme}.xaml` et dictionnaires `Resources/Strings.{en,fr}.xaml`
+- `src/WallpaperDream.App/` — Interface WPF (`MainWindow`, `PickerWindow`, `ImagePreviewWindow`, `ScreenIdentifyWindow`, `AboutWindow`, `FeedbackWindow`, `MonitorMapControl`, `CursorPulseWindow`, `TrayIconManager`), thèmes `Themes/{DarkTheme,LcarsTheme,AbyssalTheme}.xaml` et dictionnaires `Resources/Strings.{en,fr}.xaml`
 - `src/WallpaperDream.Cli/` — Client CLI silencieux (`wallctl.exe`)
 - `tests/WallpaperDream.Tests/` — Suite de tests unitaires xUnit
 - `Build_Dev.bat`, `Lancer_Wallpaper_Dream.bat`, `Publier_Autonome.bat` — Scripts de build et publication Windows

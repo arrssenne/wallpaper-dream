@@ -106,36 +106,73 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- Left LCARS Vertical Rail (Collapsed in Obsidian) -->
-            <Grid Grid.Column="0"
-                  Visibility="{DynamicResource LcarsChromeVisibility}"
-                  Width="64"
-                  Margin="10,4,0,10">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="46" />
-                    <RowDefinition Height="46" />
-                    <RowDefinition Height="46" />
-                    <RowDefinition Height="46" />
-                    <RowDefinition Height="46" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
+            <!-- Left Chrome Rail: LCARS or Abyssal (Both Collapsed in Obsidian) -->
+            <Grid Grid.Column="0">
+                <Grid Visibility="{DynamicResource LcarsChromeVisibility}"
+                      Width="64"
+                      Margin="10,4,0,10">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="46" />
+                        <RowDefinition Height="46" />
+                        <RowDefinition Height="46" />
+                        <RowDefinition Height="46" />
+                        <RowDefinition Height="46" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
 
-                <Border Grid.Row="0" Background="#FF9900" Margin="0,0,0,4" Padding="6,4">
-                    <TextBlock Text="47-01" Foreground="#000000" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                    <Border Grid.Row="0" Background="#FF9900" Margin="0,0,0,4" Padding="6,4">
+                        <TextBlock Text="47-01" Foreground="#000000" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                    </Border>
+                    <Border Grid.Row="1" Background="#CC99CC" Margin="0,0,0,4" Padding="6,4">
+                        <TextBlock Text="47-MON" Foreground="#000000" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                    </Border>
+                    <Border Grid.Row="2" Background="#9999FF" Margin="0,0,0,4" Padding="6,4">
+                        <TextBlock Text="47-DIR" Foreground="#000000" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                    </Border>
+                    <Border Grid.Row="3" Background="#FFCC99" Margin="0,0,0,4" Padding="6,4">
+                        <TextBlock Text="47-API" Foreground="#000000" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                    </Border>
+                    <Border Grid.Row="4" Background="#CC6699" Margin="0,0,0,4" Padding="6,4">
+                        <TextBlock Text="47-MEM" Foreground="#000000" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                    </Border>
+                    <Border Grid.Row="5" Background="#FF9900" CornerRadius="0,0,0,20" Padding="6,6" />
+                </Grid>
+
+                <!-- Abyssal Organic Tentacles Left Panel -->
+                <Border x:Name="AbyssalSideChrome"
+                        Visibility="{DynamicResource AbyssalChromeVisibility}"
+                        Width="200"
+                        Margin="8,8,0,8"
+                        CornerRadius="16,6,6,16"
+                        ClipToBounds="True"
+                        BorderThickness="1"
+                        Background="#07040D">
+                    <Border.BorderBrush>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#9333EA" Offset="0.0" />
+                            <GradientStop Color="#10B981" Offset="1.0" />
+                        </LinearGradientBrush>
+                    </Border.BorderBrush>
+                    <Grid>
+                        <Image x:Name="AbyssalSideImage"
+                               Source="pack://application:,,,/Assets/abyssal_side.png"
+                               Stretch="Uniform"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               RenderOptions.BitmapScalingMode="HighQuality"
+                               IsHitTestVisible="False" />
+                        <Rectangle Width="24"
+                                   HorizontalAlignment="Right"
+                                   IsHitTestVisible="False">
+                            <Rectangle.Fill>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#0007040D" Offset="0.0" />
+                                    <GradientStop Color="#B007040D" Offset="1.0" />
+                                </LinearGradientBrush>
+                            </Rectangle.Fill>
+                        </Rectangle>
+                    </Grid>
                 </Border>
-                <Border Grid.Row="1" Background="#CC99CC" Margin="0,0,0,4" Padding="6,4">
-                    <TextBlock Text="47-MON" Foreground="#000000" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
-                </Border>
-                <Border Grid.Row="2" Background="#9999FF" Margin="0,0,0,4" Padding="6,4">
-                    <TextBlock Text="47-DIR" Foreground="#000000" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
-                </Border>
-                <Border Grid.Row="3" Background="#FFCC99" Margin="0,0,0,4" Padding="6,4">
-                    <TextBlock Text="47-API" Foreground="#000000" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
-                </Border>
-                <Border Grid.Row="4" Background="#CC6699" Margin="0,0,0,4" Padding="6,4">
-                    <TextBlock Text="47-MEM" Foreground="#000000" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
-                </Border>
-                <Border Grid.Row="5" Background="#FF9900" CornerRadius="0,0,0,20" Padding="6,6" />
             </Grid>
 
             <Grid Grid.Column="1" Margin="14">
@@ -915,12 +952,49 @@
                                               Margin="0,0,12,0">
                                         <ComboBoxItem Content="{DynamicResource S_Settings_ThemeObsidian}" Tag="Obsidian" />
                                         <ComboBoxItem Content="{DynamicResource S_Settings_ThemeLcars}" Tag="Lcars" />
+                                        <ComboBoxItem Content="{DynamicResource S_Settings_ThemeAbyssal}" Tag="Abyssal" />
                                     </ComboBox>
                                     <TextBlock Text="{DynamicResource S_Settings_ThemeDesc}"
                                                VerticalAlignment="Center"
                                                FontSize="12"
                                                TextWrapping="Wrap"
                                                Foreground="{DynamicResource TextMutedBrush}" />
+                                </StackPanel>
+                                <StackPanel x:Name="AbyssalArtworkPanel"
+                                            Visibility="{DynamicResource AbyssalChromeVisibility}"
+                                            Margin="0,12,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{DynamicResource S_Settings_AbyssalArtworkLabel}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,10,0" />
+                                        <ComboBox x:Name="AbyssalArtworkCombo"
+                                                  Width="280"
+                                                  SelectionChanged="AbyssalArtworkCombo_SelectionChanged"
+                                                  Margin="0,0,12,0">
+                                            <ComboBoxItem Content="{DynamicResource S_Settings_AbyssalArtPirate}" Tag="Pirate" />
+                                            <ComboBoxItem Content="{DynamicResource S_Settings_AbyssalArtSeedream}" Tag="Seedream" />
+                                            <ComboBoxItem Content="{DynamicResource S_Settings_AbyssalArtTentacles}" Tag="Tentacles" />
+                                            <ComboBoxItem Content="{DynamicResource S_Settings_AbyssalArtCustom}" Tag="Custom" />
+                                        </ComboBox>
+                                        <TextBlock Text="{DynamicResource S_Settings_AbyssalArtHint}"
+                                                   VerticalAlignment="Center"
+                                                   FontSize="12"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource TextMutedBrush}" />
+                                    </StackPanel>
+                                    <StackPanel x:Name="AbyssalCustomRow"
+                                                Orientation="Horizontal"
+                                                Margin="0,8,0,0"
+                                                Visibility="Collapsed">
+                                        <Button Content="{DynamicResource S_Settings_AbyssalBrowse}"
+                                                Click="BrowseAbyssalImage_Click" />
+                                        <TextBlock x:Name="AbyssalCustomPathText"
+                                                   VerticalAlignment="Center"
+                                                   Margin="10,0,0,0"
+                                                   MaxWidth="520"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextMutedBrush}" />
+                                    </StackPanel>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -969,6 +1043,73 @@
                                                Margin="10,0,0,0" />
                                 </StackPanel>
                                 <TextBlock Text="{DynamicResource S_Settings_PreviewHint}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource TextMutedBrush}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{DynamicResource CardBorder}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource S_Settings_MainWinTitle}"
+                                           FontSize="15"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource VioletLightBrush}"
+                                           Margin="0,0,0,8" />
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock Text="{DynamicResource S_Settings_MainWinModeLabel}"
+                                               Width="145"
+                                               VerticalAlignment="Center" />
+                                    <ComboBox x:Name="MainWindowStartupModeCombo"
+                                              Width="360"
+                                              SelectionChanged="MainWindowStartupModeCombo_SelectionChanged">
+                                        <ComboBoxItem Content="{DynamicResource S_Settings_MainWinModeRemember}" Tag="Remember" />
+                                        <ComboBoxItem Content="{DynamicResource S_Settings_MainWinModeTall}" Tag="Tall" />
+                                        <ComboBoxItem Content="{DynamicResource S_Settings_MainWinModeMaximized}" Tag="Maximized" />
+                                        <ComboBoxItem Content="{DynamicResource S_Settings_MainWinModeCustom}" Tag="Custom" />
+                                        <ComboBoxItem Content="{DynamicResource S_Settings_MainWinModeDefault}" Tag="Default" />
+                                    </ComboBox>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <TextBlock Text="{DynamicResource S_Settings_MainWinScreenLabel}"
+                                               Width="145"
+                                               VerticalAlignment="Center" />
+                                    <ComboBox x:Name="MainWindowScreenCombo"
+                                              Width="360"
+                                              SelectionChanged="MainWindowScreenCombo_SelectionChanged" />
+                                </StackPanel>
+                                <WrapPanel Margin="0,0,0,10">
+                                    <Button Content="{DynamicResource S_Settings_MainWinPresetStd}" Tag="1180x880" Padding="9,4" Margin="0,0,6,6" Click="MainWindowPreset_Click" />
+                                    <Button Content="{DynamicResource S_Settings_MainWinPresetTall}" Tag="1220x1260" Padding="9,4" Margin="0,0,6,6" Click="MainWindowPreset_Click" />
+                                    <Button Content="{DynamicResource S_Settings_MainWinPresetPortrait}" Tag="1000x1600" Padding="9,4" Margin="0,0,6,6" Click="MainWindowPreset_Click" />
+                                    <Button Content="{DynamicResource S_Settings_MainWinPresetMax}" Tag="Maximized" Padding="9,4" Margin="0,0,10,6" Click="MainWindowPreset_Click" />
+                                    <Button Content="{DynamicResource S_Settings_MainWinCapture}" Padding="9,4" Margin="0,0,6,6" Click="CaptureMainWindowBounds_Click" />
+                                    <Button Content="{DynamicResource S_Settings_MainWinApplyNow}" Style="{DynamicResource EmeraldButton}" Padding="11,4" Margin="0,0,0,6" Click="ApplyMainWindowPlacementNow_Click" />
+                                </WrapPanel>
+                                <StackPanel x:Name="MainWinCustomSizeRow" Orientation="Horizontal" Margin="0,0,0,8">
+                                    <TextBlock Text="{DynamicResource S_Settings_MainWinSizeLabel}"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,10,0" />
+                                    <TextBox x:Name="MainWinWidthBox"
+                                             Width="78"
+                                             FontFamily="Consolas" />
+                                    <TextBlock Text="×"
+                                               VerticalAlignment="Center"
+                                               Margin="6,0" />
+                                    <TextBox x:Name="MainWinHeightBox"
+                                             Width="78"
+                                             FontFamily="Consolas" />
+                                    <TextBlock Text="px"
+                                               VerticalAlignment="Center"
+                                               Margin="6,0,14,0" />
+                                    <TextBlock x:Name="MainWinCurrentBoundsText"
+                                               Text=""
+                                               FontFamily="Consolas"
+                                               FontSize="12"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextMutedBrush}" />
+                                </StackPanel>
+                                <TextBlock Text="{DynamicResource S_Settings_MainWinHint}"
                                            FontSize="12"
                                            TextWrapping="Wrap"
                                            Foreground="{DynamicResource TextMutedBrush}" />

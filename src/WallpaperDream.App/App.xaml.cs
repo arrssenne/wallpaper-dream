@@ -1,5 +1,8 @@
 using System.Drawing;
+using System.IO;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using WallpaperDream.Core.Native;
 using WallpaperDream.Core.Services;
@@ -11,6 +14,7 @@ public partial class App : System.Windows.Application
     private const string SingleInstanceMutexName = @"Local\Arrssenne_WallpaperDream_SingleInstance";
 
     public event Action? ThemeChanged;
+    public event Action? AbyssalArtworkChanged;
     public string CurrentTheme { get; private set; } = "Obsidian";
 
     private Mutex? _singleInstanceMutex;
@@ -226,18 +230,24 @@ public partial class App : System.Windows.Application
     }
 
     public static string NormalizeTheme(string? theme)
-        => string.Equals(theme?.Trim(), "Lcars", StringComparison.OrdinalIgnoreCase)
-            ? "Lcars"
-            : "Obsidian";
+    {
+        string? t = theme?.Trim();
+        if (string.Equals(t, "Lcars", StringComparison.OrdinalIgnoreCase)) return "Lcars";
+        if (string.Equals(t, "Abyssal", StringComparison.OrdinalIgnoreCase)) return "Abyssal";
+        return "Obsidian";
+    }
 
     public void ApplyTheme(string? theme)
     {
         string normalized = NormalizeTheme(theme);
         CurrentTheme = normalized;
 
-        var targetUri = normalized == "Lcars"
-            ? new Uri("Themes/LcarsTheme.xaml", UriKind.Relative)
-            : new Uri("Themes/DarkTheme.xaml", UriKind.Relative);
+        var targetUri = normalized switch
+        {
+            "Lcars" => new Uri("Themes/LcarsTheme.xaml", UriKind.Relative),
+            "Abyssal" => new Uri("Themes/AbyssalTheme.xaml", UriKind.Relative),
+            _ => new Uri("Themes/DarkTheme.xaml", UriKind.Relative)
+        };
 
         var dicts = Resources.MergedDictionaries;
         int existingIdx = -1;
@@ -263,6 +273,106 @@ public partial class App : System.Windows.Application
 
         ThemeChanged?.Invoke();
         _trayManager?.RebuildMenu();
+    }
+
+    public static string NormalizeAbyssalArtwork(string? artwork)
+    {
+        string? a = artwork?.Trim();
+        if (string.Equals(a, "Seedream", StringComparison.OrdinalIgnoreCase)) return "Seedream";
+        if (string.Equals(a, "Tentacles", StringComparison.OrdinalIgnoreCase)) return "Tentacles";
+        if (string.Equals(a, "Custom", StringComparison.OrdinalIgnoreCase)) return "Custom";
+        return "Pirate";
+    }
+
+    public void NotifyAbyssalArtworkChanged() => AbyssalArtworkChanged?.Invoke();
+
+    internal static ImageSource LoadAbyssalSideImage(string? artwork, string? customPath)
+    {
+        string mode = NormalizeAbyssalArtwork(artwork);
+        if (mode == "Custom" && !string.IsNullOrWhiteSpace(customPath) && File.Exists(customPath))
+        {
+            var custom = TryLoadBitmapFromDisk(customPath);
+            if (custom is not null)
+            {
+                return custom;
+            }
+        }
+
+        string pack = mode switch
+        {
+            "Seedream" => "pack://application:,,,/Assets/abyssal_seedream_side.png",
+            "Tentacles" => "pack://application:,,,/Assets/abyssal_tentacles_side.png",
+            _ => "pack://application:,,,/Assets/abyssal_side.png"
+        };
+        return LoadPackBitmap(pack);
+    }
+
+    internal static (ImageSource Left, ImageSource Right) LoadAbyssalBannerImages(string? artwork)
+    {
+        bool pureTentacles = NormalizeAbyssalArtwork(artwork) == "Tentacles";
+        string leftUri = pureTentacles
+            ? "pack://application:,,,/Assets/abyssal_tentacles_banner_left.png"
+            : "pack://application:,,,/Assets/abyssal_banner_left.png";
+        string rightUri = pureTentacles
+            ? "pack://application:,,,/Assets/abyssal_tentacles_banner_right.png"
+            : "pack://application:,,,/Assets/abyssal_banner_right.png";
+        return (LoadPackBitmap(leftUri), LoadPackBitmap(rightUri));
+    }
+
+    private static BitmapImage LoadPackBitmap(string packUri)
+    {
+        var bmp = new BitmapImage();
+        bmp.BeginInit();
+        bmp.UriSource = new Uri(packUri, UriKind.Absolute);
+        bmp.CacheOption = BitmapCacheOption.OnLoad;
+        bmp.EndInit();
+        bmp.Freeze();
+        return bmp;
+    }
+
+    private static BitmapImage? TryLoadBitmapFromDisk(string path)
+    {
+        try
+        {
+            byte[] bytes = File.ReadAllBytes(path);
+            if (path.EndsWith(".webp", StringComparison.OrdinalIgnoreCase))
+            {
+                using var decoded = SixLabors.ImageSharp.Image.Load(bytes);
+                using var pngStream = new MemoryStream();
+                SixLabors.ImageSharp.ImageExtensions.SaveAsPng(decoded, pngStream);
+                pngStream.Position = 0;
+                return DecodeStreamBitmap(pngStream);
+            }
+
+            try
+            {
+                using var rawStream = new MemoryStream(bytes);
+                return DecodeStreamBitmap(rawStream);
+            }
+            catch
+            {
+                using var decoded = SixLabors.ImageSharp.Image.Load(bytes);
+                using var pngStream = new MemoryStream();
+                SixLabors.ImageSharp.ImageExtensions.SaveAsPng(decoded, pngStream);
+                pngStream.Position = 0;
+                return DecodeStreamBitmap(pngStream);
+            }
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static BitmapImage DecodeStreamBitmap(Stream stream)
+    {
+        var bmp = new BitmapImage();
+        bmp.BeginInit();
+        bmp.CacheOption = BitmapCacheOption.OnLoad;
+        bmp.StreamSource = stream;
+        bmp.EndInit();
+        bmp.Freeze();
+        return bmp;
     }
 
     public void OpenPicker(int? screenIndex, string? folderId = null)

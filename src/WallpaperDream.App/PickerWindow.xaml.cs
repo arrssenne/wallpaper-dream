@@ -256,8 +256,10 @@ public partial class PickerWindow : Window
         if (System.Windows.Application.Current is App app)
         {
             app.ThemeChanged += OnAppThemeChanged;
+            app.AbyssalArtworkChanged += OnAbyssalArtworkChanged;
         }
         Closed += Window_Closed;
+        ApplyAbyssalBannerArtwork();
 
         _watcherService.FolderImagesChanged += _ =>
         {
@@ -379,7 +381,22 @@ public partial class PickerWindow : Window
             PickerMonitorMap.UpdateMonitors(_wallpaperService.Monitors, _selectedScreenIndex, _imageService, useCardLayout: true);
             RefreshTileBadges();
             RefreshScreenHeaderAndFolderTabs();
+            ApplyAbyssalBannerArtwork();
         });
+    }
+
+    private void OnAbyssalArtworkChanged()
+    {
+        Dispatcher.BeginInvoke(ApplyAbyssalBannerArtwork);
+    }
+
+    private void ApplyAbyssalBannerArtwork()
+    {
+        string artwork = App.NormalizeAbyssalArtwork(_wallpaperService.Config.AbyssalArtwork);
+        var (left, right) = App.LoadAbyssalBannerImages(artwork);
+        AbyssalBannerLeftImage.Source = left;
+        AbyssalBannerRightImage.Source = right;
+        AbyssalBannerBorder.Height = artwork == "Tentacles" ? 54 : 76;
     }
 
     public void ForceClose()
@@ -389,6 +406,7 @@ public partial class PickerWindow : Window
         if (System.Windows.Application.Current is App app)
         {
             app.ThemeChanged -= OnAppThemeChanged;
+            app.AbyssalArtworkChanged -= OnAbyssalArtworkChanged;
         }
         ClearMemoryThumbnails();
         Close();
@@ -400,6 +418,7 @@ public partial class PickerWindow : Window
         if (System.Windows.Application.Current is App app)
         {
             app.ThemeChanged -= OnAppThemeChanged;
+            app.AbyssalArtworkChanged -= OnAbyssalArtworkChanged;
         }
     }
 

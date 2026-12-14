@@ -160,6 +160,24 @@ public static class WindowInterop
         return SetWindowPos(hwnd, IntPtr.Zero, left, top, 0, 0, SwpNosize | SwpNozorder | SwpNoactivate);
     }
 
+    public static bool GetWindowBoundsPhysicalPixels(IntPtr hwnd, out int left, out int top, out int width, out int height)
+    {
+        left = top = width = height = 0;
+        if (hwnd == IntPtr.Zero || !GetWindowRect(hwnd, out var rect)) return false;
+
+        left = rect.Left;
+        top = rect.Top;
+        width = Math.Max(0, rect.Right - rect.Left);
+        height = Math.Max(0, rect.Bottom - rect.Top);
+        return width > 0 && height > 0;
+    }
+
+    public static bool SetWindowBoundsPhysicalPixels(IntPtr hwnd, int left, int top, int width, int height)
+    {
+        if (hwnd == IntPtr.Zero || width <= 0 || height <= 0) return false;
+        return SetWindowPos(hwnd, IntPtr.Zero, left, top, width, height, SwpNozorder | SwpNoactivate);
+    }
+
     public static bool MoveFileToRecycleBin(string path)
     {
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return false;

@@ -66,6 +66,8 @@ public sealed class AppConfig
 {
     public string Language { get; set; } = "en";
     public string Theme { get; set; } = "Obsidian";
+    public string AbyssalArtwork { get; set; } = "Pirate";
+    public string? AbyssalCustomImagePath { get; set; }
     public int ApiPort { get; set; } = 8771;
     public bool StartWithWindows { get; set; }
     public bool KeepPickerOpenOnApply { get; set; } = true;
@@ -81,6 +83,13 @@ public sealed class AppConfig
     public OrientationFilter PickerOrientationFilter { get; set; } = OrientationFilter.All;
     public int MonitorPreviewHeight { get; set; } = 280;
     public string MonitorPreviewMode { get; set; } = "Cards";
+    public string MainWindowStartupMode { get; set; } = "Remember";
+    public string MainWindowTargetScreen { get; set; } = "Auto";
+    public int? MainWindowLeft { get; set; }
+    public int? MainWindowTop { get; set; }
+    public int? MainWindowWidth { get; set; }
+    public int? MainWindowHeight { get; set; }
+    public bool MainWindowMaximized { get; set; }
     public List<string> CursorCycleDevicePaths { get; set; } = [];
     public List<ScreenProfile> Screens { get; set; } = [];
     public List<HotkeyBinding> Hotkeys { get; set; } = [];

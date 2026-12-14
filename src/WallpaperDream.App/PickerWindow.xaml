@@ -74,6 +74,46 @@
                     CornerRadius="0,12,12,0" />
         </Grid>
 
+        <!-- En-tête compact Abyssal (masqué en modes Obsidian et LCARS sans occuper d'espace) -->
+        <Border x:Name="AbyssalBannerBorder"
+                Grid.Row="0"
+                Visibility="{DynamicResource AbyssalChromeVisibility}"
+                Height="76"
+                CornerRadius="12"
+                Margin="0,0,0,10"
+                ClipToBounds="True"
+                BorderThickness="1.2"
+                Background="#07040D">
+            <Border.BorderBrush>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#9333EA" Offset="0" />
+                    <GradientStop Color="#10B981" Offset="1" />
+                </LinearGradientBrush>
+            </Border.BorderBrush>
+            <Grid>
+                <Image x:Name="AbyssalBannerLeftImage"
+                       Source="pack://application:,,,/Assets/abyssal_banner_left.png"
+                       Stretch="Uniform"
+                       HorizontalAlignment="Left"
+                       VerticalAlignment="Stretch"
+                       RenderOptions.BitmapScalingMode="HighQuality"
+                       IsHitTestVisible="False" />
+                <Image x:Name="AbyssalBannerRightImage"
+                       Source="pack://application:,,,/Assets/abyssal_banner_right.png"
+                       Stretch="Uniform"
+                       HorizontalAlignment="Right"
+                       VerticalAlignment="Stretch"
+                       RenderOptions.BitmapScalingMode="HighQuality"
+                       IsHitTestVisible="False" />
+                <TextBlock Text="ABYSSAL ARCHIVE • VISUAL SELECTOR"
+                           Foreground="#A7F3D0"
+                           FontWeight="SemiBold"
+                           FontSize="13"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
         <!-- Bannière mode sélection fond de base (Mode SFW) -->
         <Border x:Name="SafeModeSelectBanner"
                 Grid.Row="1"

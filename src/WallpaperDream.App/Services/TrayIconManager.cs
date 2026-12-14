@@ -6,12 +6,32 @@ namespace WallpaperDream.App.Services;
 
 public sealed class TrayIconManager : IDisposable
 {
-    private sealed class ThemeTrayColorTable(bool isLcars) : ProfessionalColorTable
+    private sealed class ThemeTrayColorTable(string theme) : ProfessionalColorTable
     {
-        private readonly Color _bg = isLcars ? Color.FromArgb(0, 0, 0) : Color.FromArgb(21, 17, 34);
-        private readonly Color _border = isLcars ? Color.FromArgb(255, 153, 0) : Color.FromArgb(53, 42, 84);
-        private readonly Color _itemBorder = isLcars ? Color.FromArgb(255, 204, 153) : Color.FromArgb(139, 92, 246);
-        private readonly Color _selected = isLcars ? Color.FromArgb(40, 26, 0) : Color.FromArgb(40, 32, 66);
+        private readonly Color _bg = theme switch
+        {
+            "Lcars" => Color.FromArgb(0, 0, 0),
+            "Abyssal" => Color.FromArgb(14, 7, 26),
+            _ => Color.FromArgb(21, 17, 34)
+        };
+        private readonly Color _border = theme switch
+        {
+            "Lcars" => Color.FromArgb(255, 153, 0),
+            "Abyssal" => Color.FromArgb(16, 185, 129),
+            _ => Color.FromArgb(53, 42, 84)
+        };
+        private readonly Color _itemBorder = theme switch
+        {
+            "Lcars" => Color.FromArgb(255, 204, 153),
+            "Abyssal" => Color.FromArgb(16, 185, 129),
+            _ => Color.FromArgb(139, 92, 246)
+        };
+        private readonly Color _selected = theme switch
+        {
+            "Lcars" => Color.FromArgb(40, 26, 0),
+            "Abyssal" => Color.FromArgb(88, 28, 135),
+            _ => Color.FromArgb(40, 32, 66)
+        };
 
         public override Color MenuStripGradientBegin => _bg;
         public override Color MenuStripGradientEnd => _bg;
@@ -36,7 +56,7 @@ public sealed class TrayIconManager : IDisposable
     private readonly Action _onExit;
     private readonly NotifyIcon _notifyIcon;
     private readonly ContextMenuStrip _menu;
-    private bool? _lastIsLcars;
+    private string? _lastTheme;
 
     public TrayIconManager(
         WallpaperService wallpaperService,
@@ -57,13 +77,14 @@ public sealed class TrayIconManager : IDisposable
         _onOpenFeedback = onOpenFeedback;
         _onIdentifyScreens = onIdentifyScreens;
 
-        bool isLcars = string.Equals(_wallpaperService.Config.Theme, "Lcars", StringComparison.OrdinalIgnoreCase);
-        _lastIsLcars = isLcars;
+        string theme = App.NormalizeTheme(_wallpaperService.Config.Theme);
+        var (backColor, foreColor, _) = GetThemeChrome(theme);
+        _lastTheme = theme;
         _menu = new ContextMenuStrip
         {
-            Renderer = new ToolStripProfessionalRenderer(new ThemeTrayColorTable(isLcars)),
-            ForeColor = isLcars ? Color.FromArgb(255, 204, 153) : Color.FromArgb(244, 241, 250),
-            BackColor = isLcars ? Color.FromArgb(0, 0, 0) : Color.FromArgb(21, 17, 34)
+            Renderer = new ToolStripProfessionalRenderer(new ThemeTrayColorTable(theme)),
+            ForeColor = foreColor,
+            BackColor = backColor
         };
 
         _notifyIcon = new NotifyIcon
@@ -79,23 +100,29 @@ public sealed class TrayIconManager : IDisposable
         RebuildMenu();
     }
 
+    private static (Color BackColor, Color ForeColor, string HeaderText) GetThemeChrome(string theme) => theme switch
+    {
+        "Lcars" => (Color.FromArgb(0, 0, 0), Color.FromArgb(255, 204, 153), "WALLPAPER DREAM // LCARS 47"),
+        "Abyssal" => (Color.FromArgb(14, 7, 26), Color.FromArgb(233, 213, 255), "Wallpaper Dream // Abyssal"),
+        _ => (Color.FromArgb(21, 17, 34), Color.FromArgb(244, 241, 250), "Wallpaper Dream (Arrssenne)")
+    };
+
     public void RebuildMenu()
     {
-        bool isLcars = string.Equals(_wallpaperService.Config.Theme, "Lcars", StringComparison.OrdinalIgnoreCase);
-        Color backColor = isLcars ? Color.FromArgb(0, 0, 0) : Color.FromArgb(21, 17, 34);
-        Color foreColor = isLcars ? Color.FromArgb(255, 204, 153) : Color.FromArgb(244, 241, 250);
+        string theme = App.NormalizeTheme(_wallpaperService.Config.Theme);
+        var (backColor, foreColor, headerText) = GetThemeChrome(theme);
 
-        if (_lastIsLcars != isLcars)
+        if (!string.Equals(_lastTheme, theme, StringComparison.Ordinal))
         {
-            _menu.Renderer = new ToolStripProfessionalRenderer(new ThemeTrayColorTable(isLcars));
-            _lastIsLcars = isLcars;
+            _menu.Renderer = new ToolStripProfessionalRenderer(new ThemeTrayColorTable(theme));
+            _lastTheme = theme;
         }
         _menu.BackColor = backColor;
         _menu.ForeColor = foreColor;
 
         _menu.Items.Clear();
 
-        var header = new ToolStripMenuItem(isLcars ? "WALLPAPER DREAM // LCARS 47" : "Wallpaper Dream (Arrssenne)")
+        var header = new ToolStripMenuItem(headerText)
         {
             Enabled = false,
             ForeColor = foreColor,
