@@ -116,6 +116,10 @@
     <sys:String x:Key="S_Settings_LangTitle">Langue / Language</sys:String>
     <sys:String x:Key="S_Settings_LangLabel">Langue de l'interface :</sys:String>
     <sys:String x:Key="S_Settings_LangHint">S'applique immédiatement sans redémarrer.</sys:String>
+    <sys:String x:Key="S_Settings_ThemeTitle">Thème visuel / Skin</sys:String>
+    <sys:String x:Key="S_Settings_ThemeDesc">Change l'apparence en direct entre Obsidian et le terminal LCARS inspiré de Star Trek.</sys:String>
+    <sys:String x:Key="S_Settings_ThemeObsidian">Obsidian (Violet / Émeraude)</sys:String>
+    <sys:String x:Key="S_Settings_ThemeLcars">LCARS (Terminal Star Trek)</sys:String>
     <sys:String x:Key="S_Settings_PreviewTitle">Taille &amp; affichage des aperçus d'écrans</sys:String>
     <sys:String x:Key="S_Settings_PreviewModeLabel">Style d'aperçu :</sys:String>
     <sys:String x:Key="S_Settings_PreviewCards">Grandes cartes d'aperçu (recommandé)</sys:String>

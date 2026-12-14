@@ -20,9 +20,9 @@
             BorderThickness="2">
         <Border.BorderBrush>
             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                <GradientStop Color="{StaticResource VioletColor}" Offset="0" />
-                <GradientStop Color="{StaticResource EmeraldColor}" Offset="0.5" />
-                <GradientStop Color="{StaticResource WarningColor}" Offset="1" />
+                <GradientStop Color="{DynamicResource VioletColor}" Offset="0" />
+                <GradientStop Color="{DynamicResource EmeraldColor}" Offset="0.5" />
+                <GradientStop Color="{DynamicResource WarningColor}" Offset="1" />
             </LinearGradientBrush>
         </Border.BorderBrush>
         <Border.Effect>
@@ -40,25 +40,44 @@
                     Margin="0,0,0,10">
                 <Border.Background>
                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                        <GradientStop Color="{StaticResource VioletColor}" Offset="0" />
-                        <GradientStop Color="{StaticResource EmeraldColor}" Offset="0.55" />
-                        <GradientStop Color="{StaticResource WarningColor}" Offset="1" />
+                        <GradientStop Color="{DynamicResource VioletColor}" Offset="0" />
+                        <GradientStop Color="{DynamicResource EmeraldColor}" Offset="0.55" />
+                        <GradientStop Color="{DynamicResource WarningColor}" Offset="1" />
                     </LinearGradientBrush>
                 </Border.Background>
             </Border>
 
-            <TextBlock x:Name="NumberText"
-                       FontSize="76"
-                       FontWeight="Bold"
-                       Foreground="{StaticResource WarningBrush}"
-                       HorizontalAlignment="Center"
-                       TextAlignment="Center"
-                       LineHeight="80" />
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                <StackPanel Visibility="{DynamicResource LcarsChromeVisibility}"
+                            VerticalAlignment="Center"
+                            Margin="0,0,14,0">
+                    <Border Width="14"
+                            Height="36"
+                            Background="#FF9900"
+                            CornerRadius="7,2,2,2"
+                            Margin="0,0,0,4" />
+                    <Border Width="14"
+                            Height="22"
+                            Background="#CC99CC"
+                            CornerRadius="2,2,2,7" />
+                </StackPanel>
+
+                <TextBlock x:Name="NumberText"
+                           FontSize="76"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource WarningBrush}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           TextAlignment="Center"
+                           LineHeight="80" />
+            </StackPanel>
 
             <TextBlock x:Name="DisplayNameText"
                        FontSize="17"
                        FontWeight="SemiBold"
-                       Foreground="{StaticResource TextPrimaryBrush}"
+                       Foreground="{DynamicResource TextPrimaryBrush}"
                        HorizontalAlignment="Center"
                        TextAlignment="Center"
                        TextTrimming="CharacterEllipsis"
@@ -67,7 +86,7 @@
             <TextBlock x:Name="DetailsText"
                        FontSize="13.5"
                        FontWeight="Medium"
-                       Foreground="{StaticResource TextMutedBrush}"
+                       Foreground="{DynamicResource TextMutedBrush}"
                        HorizontalAlignment="Center"
                        TextAlignment="Center"
                        Margin="0,4,0,0" />

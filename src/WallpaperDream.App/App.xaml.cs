@@ -10,6 +10,9 @@ public partial class App : System.Windows.Application
 {
     private const string SingleInstanceMutexName = @"Local\Arrssenne_WallpaperDream_SingleInstance";
 
+    public event Action? ThemeChanged;
+    public string CurrentTheme { get; private set; } = "Obsidian";
+
     private Mutex? _singleInstanceMutex;
     private AppPaths? _paths;
     private ConfigService? _configService;
@@ -55,6 +58,7 @@ public partial class App : System.Windows.Application
             _imageService,
             _watcherService);
         ApplyLanguage(_wallpaperService.Config.Language);
+        ApplyTheme(_wallpaperService.Config.Theme);
         _cursorWarpService = new CursorWarpService(_wallpaperService);
         _apiServer = new LocalApiServer(_wallpaperService, _cursorWarpService, _configService);
 
@@ -218,6 +222,46 @@ public partial class App : System.Windows.Application
                 Math.Max(1, Math.Max(_wallpaperService.Monitors.Count, _wallpaperService.Config.Screens.Count)));
         }
 
+        _trayManager?.RebuildMenu();
+    }
+
+    public static string NormalizeTheme(string? theme)
+        => string.Equals(theme?.Trim(), "Lcars", StringComparison.OrdinalIgnoreCase)
+            ? "Lcars"
+            : "Obsidian";
+
+    public void ApplyTheme(string? theme)
+    {
+        string normalized = NormalizeTheme(theme);
+        CurrentTheme = normalized;
+
+        var targetUri = normalized == "Lcars"
+            ? new Uri("Themes/LcarsTheme.xaml", UriKind.Relative)
+            : new Uri("Themes/DarkTheme.xaml", UriKind.Relative);
+
+        var dicts = Resources.MergedDictionaries;
+        int existingIdx = -1;
+        for (int i = 0; i < dicts.Count; i++)
+        {
+            string? src = dicts[i].Source?.OriginalString;
+            if (!string.IsNullOrEmpty(src) && src.Contains("Themes/", StringComparison.OrdinalIgnoreCase))
+            {
+                existingIdx = i;
+                break;
+            }
+        }
+
+        var replacement = new ResourceDictionary { Source = targetUri };
+        if (existingIdx >= 0)
+        {
+            dicts[existingIdx] = replacement;
+        }
+        else
+        {
+            dicts.Insert(0, replacement);
+        }
+
+        ThemeChanged?.Invoke();
         _trayManager?.RebuildMenu();
     }
 

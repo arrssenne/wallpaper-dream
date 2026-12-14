@@ -192,6 +192,7 @@ public partial class MainWindow : Window
 
         _wallpaperService.StateChanged += () => Dispatcher.BeginInvoke(RefreshAll);
         _wallpaperService.StatusMessage += msg => Dispatcher.BeginInvoke(() => FooterStatusText.Text = msg);
+        ((App)System.Windows.Application.Current).ThemeChanged += OnThemeChanged;
 
         RefreshAll();
     }
@@ -207,7 +208,14 @@ public partial class MainWindow : Window
 
     private void Window_Closed(object? sender, EventArgs e)
     {
+        ((App)System.Windows.Application.Current).ThemeChanged -= OnThemeChanged;
         _countdownTimer.Stop();
+    }
+
+    private void OnThemeChanged()
+    {
+        ApplyMonitorPreviewLayout();
+        SafeModeBtn.Style = (Style)FindResource(_wallpaperService.IsSafeModeActive ? "WarningButton" : "EmeraldButton");
     }
 
     private void RefreshAll()
@@ -515,6 +523,7 @@ public partial class MainWindow : Window
     private void RefreshSettingsTab()
     {
         SelectComboByTag(LanguageCombo, Loc.NormalizeLanguage(_wallpaperService.Config.Language));
+        SelectComboByTag(ThemeCombo, string.Equals(_wallpaperService.Config.Theme, "Lcars", StringComparison.OrdinalIgnoreCase) ? "Lcars" : "Obsidian");
         StartWithWindowsCheck.IsChecked = StartupInterop.IsStartupEnabled();
         KeepPickerOpenSettingCheck.IsChecked = _wallpaperService.Config.KeepPickerOpenOnApply;
         GlobalAutoRotateCheck.IsChecked = _wallpaperService.Config.GlobalAutoRotateEnabled;
@@ -1468,6 +1477,21 @@ public partial class MainWindow : Window
             FooterStatusText.Text = Loc.T(
                 "Language switched to English.",
                 "Langue changée en Français.");
+        }
+    }
+
+    private void ThemeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingUi) return;
+        if (ThemeCombo.SelectedItem is ComboBoxItem item && item.Tag is string themeTag)
+        {
+            string normalized = string.Equals(themeTag, "Lcars", StringComparison.OrdinalIgnoreCase) ? "Lcars" : "Obsidian";
+            _wallpaperService.Config.Theme = normalized;
+            ((App)System.Windows.Application.Current).ApplyTheme(normalized);
+            _wallpaperService.SaveUiPreferences();
+            FooterStatusText.Text = Loc.T(
+                $"Visual theme switched to {normalized}.",
+                $"Thème visuel changé vers {normalized}.");
         }
     }
 

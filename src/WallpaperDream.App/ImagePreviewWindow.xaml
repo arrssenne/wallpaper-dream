@@ -8,8 +8,9 @@
         MinHeight="520"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource BgDeepBrush}"
-        Foreground="{StaticResource TextPrimaryBrush}"
+        Background="{DynamicResource BgDeepBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="{DynamicResource AppFontFamily}"
         PreviewKeyDown="Window_PreviewKeyDown"
         Closed="Window_Closed">
     <Grid Margin="12">
@@ -20,7 +21,7 @@
         </Grid.RowDefinitions>
 
         <!-- Barre du haut : infos fichier + contrôles de zoom -->
-        <Border Grid.Row="0" Style="{StaticResource CardBorder}" Padding="12,8" Margin="0,0,0,10">
+        <Border Grid.Row="0" Style="{DynamicResource CardBorder}" Padding="12,8" Margin="0,0,0,10">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -31,11 +32,11 @@
                     <TextBlock x:Name="FileNameText"
                                FontSize="14.5"
                                FontWeight="Bold"
-                               Foreground="{StaticResource EmeraldBrush}"
+                               Foreground="{DynamicResource EmeraldBrush}"
                                TextTrimming="CharacterEllipsis" />
                     <TextBlock x:Name="FileInfoText"
                                FontSize="12"
-                               Foreground="{StaticResource TextMutedBrush}"
+                               Foreground="{DynamicResource TextMutedBrush}"
                                TextTrimming="CharacterEllipsis" />
                 </StackPanel>
 
@@ -54,8 +55,8 @@
                     <Button Content="100%" Margin="0,0,4,0" Click="Zoom100_Click" ToolTip="{DynamicResource S_Preview_100Tip}" />
                     <Button Content="+" Width="34" Margin="0,0,10,0" Click="ZoomIn_Click" ToolTip="{DynamicResource S_Preview_ZoomInTip}" />
 
-                    <Border Background="{StaticResource BgInputBrush}"
-                            BorderBrush="{StaticResource BorderBrushMain}"
+                    <Border Background="{DynamicResource BgInputBrush}"
+                            BorderBrush="{DynamicResource BorderBrushMain}"
                             BorderThickness="1"
                             CornerRadius="6"
                             Padding="10,4"
@@ -63,7 +64,7 @@
                         <TextBlock x:Name="ZoomPercentText"
                                    Text="{DynamicResource S_Preview_Fit}"
                                    FontFamily="Consolas"
-                                   Foreground="{StaticResource VioletLightBrush}" />
+                                   Foreground="{DynamicResource VioletLightBrush}" />
                     </Border>
                 </StackPanel>
             </Grid>
@@ -72,7 +73,7 @@
         <!-- Zone image zoomable / déplaçable -->
         <Border Grid.Row="1"
                 Background="#09070F"
-                BorderBrush="{StaticResource BorderBrushMain}"
+                BorderBrush="{DynamicResource BorderBrushMain}"
                 BorderThickness="1"
                 CornerRadius="8"
                 ClipToBounds="True">
@@ -98,7 +99,7 @@
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
                            FontSize="14"
-                           Foreground="{StaticResource TextMutedBrush}"
+                           Foreground="{DynamicResource TextMutedBrush}"
                            Visibility="Collapsed" />
             </Grid>
         </Border>
@@ -106,7 +107,7 @@
         <!-- Barre du bas : astuce + bouton d'action contextuel -->
         <DockPanel Grid.Row="2" Margin="0,10,0,0" LastChildFill="False">
             <TextBlock Text="{DynamicResource S_Preview_Hint}"
-                       Foreground="{StaticResource TextMutedBrush}"
+                       Foreground="{DynamicResource TextMutedBrush}"
                        VerticalAlignment="Center" />
 
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -138,7 +139,7 @@
                         Padding="8,4"
                         Click="RecycleBtn_Click" />
                 <Button x:Name="PrimaryActionBtn"
-                        Style="{StaticResource EmeraldButton}"
+                        Style="{DynamicResource EmeraldButton}"
                         Visibility="Collapsed"
                         Margin="0,0,8,0"
                         Click="PrimaryAction_Click" />

@@ -23,7 +23,9 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
     private int _selectedIndex = 1;
     private bool _useCardLayout = true;
     private CancellationTokenSource? _renderCts;
-    private readonly Dictionary<int, (Border Card, Border Badge)> _visualsByMonitor = new();
+    private readonly Dictionary<int, (Border Card, Border Badge, Border? HeaderBorder)> _visualsByMonitor = new();
+
+    private bool IsLcarsTheme() => TryFindResource("LcarsChromeVisibility") is Visibility v && v == Visibility.Visible;
 
     public event Action<int>? MonitorSelected;
     public event Action<int>? MonitorLockToggled;
@@ -115,14 +117,15 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
         _visualsByMonitor.Clear();
         if (_monitors.Count == 0) return;
 
+        bool isLcars = IsLcarsTheme();
         var selectedBorderBrush = (Brush)FindResource("EmeraldBrush");
         var normalBorderBrush = (Brush)FindResource("VioletBrush");
-        var cardBg = (Brush)FindResource("BgCardBrush");
-        var badgeViolet = (Brush)FindResource("VioletDarkBrush");
-        var badgeEmerald = (Brush)FindResource("EmeraldDarkBrush");
+        var cardBg = isLcars ? Brushes.Black : (Brush)FindResource("BgCardBrush");
+        var badgeEmerald = isLcars ? selectedBorderBrush : (Brush)FindResource("EmeraldDarkBrush");
+        var badgeViolet = isLcars ? normalBorderBrush : (Brush)FindResource("VioletDarkBrush");
         var mutedBrush = (Brush)FindResource("TextMutedBrush");
-        var headerBg = new SolidColorBrush(Color.FromRgb(24, 18, 39));
-        var imageBg = new SolidColorBrush(Color.FromRgb(9, 7, 15));
+        var headerBg = isLcars ? Brushes.Black : new SolidColorBrush(Color.FromRgb(24, 18, 39));
+        var imageBg = isLcars ? Brushes.Black : new SolidColorBrush(Color.FromRgb(9, 7, 15));
 
         System.Windows.Controls.Panel container;
         bool fixedCardWidth = _monitors.Count > 4;
@@ -155,29 +158,12 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
             var headerDock = new DockPanel { LastChildFill = true };
             if (!string.IsNullOrWhiteSpace(zoomTarget) && File.Exists(zoomTarget))
             {
-                string capturedZoom = zoomTarget;
-                var zoomBtn = new System.Windows.Controls.Button
-                {
-                    Content = "🔍",
-                    Width = 26,
-                    Height = 22,
-                    Padding = new Thickness(0),
-                    FontSize = 11,
-                    Margin = new Thickness(4, 0, 0, 0),
-                    Background = new SolidColorBrush(Color.FromArgb(200, 17, 14, 26)),
-                    BorderBrush = normalBorderBrush,
-                    ToolTip = Loc.T("Enlarge current wallpaper on this screen", "Agrandir le fond actuel de cet écran")
-                };
-                zoomBtn.Click += (_, ev) =>
-                {
-                    ev.Handled = true;
-                    ImagePreviewWindow.ShowSingle(Window.GetWindow(this), capturedZoom);
-                };
+                var zoomBtn = CreateZoomButton(zoomTarget, normalBorderBrush, isLcars, 26, new Thickness(4, 0, 0, 0));
                 DockPanel.SetDock(zoomBtn, Dock.Right);
                 headerDock.Children.Add(zoomBtn);
             }
 
-            var lockBtn = CreateLockButton(mon, normalBorderBrush, 26, new Thickness(6, 0, 0, 0));
+            var lockBtn = CreateLockButton(mon, normalBorderBrush, isLcars, 26, new Thickness(6, 0, 0, 0));
             DockPanel.SetDock(lockBtn, Dock.Right);
             headerDock.Children.Add(lockBtn);
 
@@ -187,22 +173,7 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
                 VerticalAlignment = System.Windows.VerticalAlignment.Center
             };
 
-            var badge = new Border
-            {
-                Background = isSelected ? badgeEmerald : badgeViolet,
-                CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(8, 2, 8, 2),
-                VerticalAlignment = System.Windows.VerticalAlignment.Center,
-                Child = new TextBlock
-                {
-                    Text = mon.IsPrimary
-                        ? Loc.T($"Screen {mon.Index} ★", $"Écran {mon.Index} ★")
-                        : Loc.T($"Screen {mon.Index}", $"Écran {mon.Index}"),
-                    FontSize = 11,
-                    FontWeight = FontWeights.Bold,
-                    Foreground = Brushes.White
-                }
-            };
+            var badge = CreateMonitorBadge(mon, isSelected, badgeEmerald, badgeViolet, isLcars);
             leftInfo.Children.Add(badge);
 
             leftInfo.Children.Add(new TextBlock
@@ -220,6 +191,8 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
             var headerBorder = new Border
             {
                 Background = headerBg,
+                BorderBrush = isLcars ? (isSelected ? selectedBorderBrush : normalBorderBrush) : null,
+                BorderThickness = isLcars ? new Thickness(0, 0, 0, 2) : new Thickness(0),
                 Padding = new Thickness(8, 5, 8, 5),
                 Child = headerDock
             };
@@ -268,7 +241,7 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
             };
             AttachCardDragDropAndMenu(card, mon, selectedBorderBrush);
 
-            _visualsByMonitor[monIdx] = (card, badge);
+            _visualsByMonitor[monIdx] = (card, badge, headerBorder);
             container.Children.Add(card);
 
             if (!string.IsNullOrWhiteSpace(thumbSource) && File.Exists(thumbSource))
@@ -324,11 +297,12 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
         double offsetX = (canvasW - drawnW) / 2.0;
         double offsetY = (canvasH - drawnH) / 2.0;
 
+        bool isLcars = IsLcarsTheme();
         var selectedBorderBrush = (Brush)FindResource("EmeraldBrush");
         var normalBorderBrush = (Brush)FindResource("VioletBrush");
-        var cardBg = (Brush)FindResource("BgCardBrush");
-        var badgeViolet = (Brush)FindResource("VioletDarkBrush");
-        var badgeEmerald = (Brush)FindResource("EmeraldDarkBrush");
+        var cardBg = isLcars ? Brushes.Black : (Brush)FindResource("BgCardBrush");
+        var badgeEmerald = isLcars ? selectedBorderBrush : (Brush)FindResource("EmeraldDarkBrush");
+        var badgeViolet = isLcars ? normalBorderBrush : (Brush)FindResource("VioletDarkBrush");
 
         foreach (var mon in _monitors)
         {
@@ -356,7 +330,9 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
 
             var overlay = new Border
             {
-                Background = new SolidColorBrush(Color.FromArgb(130, 17, 14, 26))
+                Background = isLcars
+                    ? new SolidColorBrush(Color.FromArgb(145, 0, 0, 0))
+                    : new SolidColorBrush(Color.FromArgb(130, 17, 14, 26))
             };
             grid.Children.Add(overlay);
 
@@ -367,22 +343,7 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
                 Margin = new Thickness(4)
             };
 
-            var badge = new Border
-            {
-                Background = isSelected ? badgeEmerald : badgeViolet,
-                CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(8, 2, 8, 2),
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
-                Child = new TextBlock
-                {
-                    Text = mon.IsPrimary
-                        ? Loc.T($"Screen {mon.Index} ★", $"Écran {mon.Index} ★")
-                        : Loc.T($"Screen {mon.Index}", $"Écran {mon.Index}"),
-                    FontSize = 11,
-                    FontWeight = FontWeights.Bold,
-                    Foreground = Brushes.White
-                }
-            };
+            var badge = CreateMonitorBadge(mon, isSelected, badgeEmerald, badgeViolet, isLcars);
             infoStack.Children.Add(badge);
 
             infoStack.Children.Add(new TextBlock
@@ -419,29 +380,11 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
                 VerticalAlignment = System.Windows.VerticalAlignment.Top,
                 Margin = new Thickness(4)
             };
-            topRightButtons.Children.Add(CreateLockButton(mon, normalBorderBrush, 24, new Thickness(0)));
+            topRightButtons.Children.Add(CreateLockButton(mon, normalBorderBrush, isLcars, 24, new Thickness(0)));
 
             if (!string.IsNullOrWhiteSpace(zoomTarget) && File.Exists(zoomTarget))
             {
-                string capturedZoom = zoomTarget;
-                var zoomBtn = new System.Windows.Controls.Button
-                {
-                    Content = "🔍",
-                    Width = 24,
-                    Height = 22,
-                    Padding = new Thickness(0),
-                    FontSize = 11,
-                    Margin = new Thickness(4, 0, 0, 0),
-                    Background = new SolidColorBrush(Color.FromArgb(200, 17, 14, 26)),
-                    BorderBrush = normalBorderBrush,
-                    ToolTip = Loc.T("Enlarge current wallpaper on this screen", "Agrandir le fond actuel de cet écran")
-                };
-                zoomBtn.Click += (_, ev) =>
-                {
-                    ev.Handled = true;
-                    ImagePreviewWindow.ShowSingle(Window.GetWindow(this), capturedZoom);
-                };
-                topRightButtons.Children.Add(zoomBtn);
+                topRightButtons.Children.Add(CreateZoomButton(zoomTarget, normalBorderBrush, isLcars, 24, new Thickness(4, 0, 0, 0)));
             }
             grid.Children.Add(topRightButtons);
 
@@ -468,7 +411,7 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
             };
             AttachCardDragDropAndMenu(card, mon, selectedBorderBrush);
 
-            _visualsByMonitor[monIdx] = (card, badge);
+            _visualsByMonitor[monIdx] = (card, badge, null);
             Canvas.SetLeft(card, x);
             Canvas.SetTop(card, y);
             MapCanvas.Children.Add(card);
@@ -554,9 +497,66 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
         return files.FirstOrDefault(f => !string.IsNullOrWhiteSpace(f) && File.Exists(f) && ImageProcessingService.IsSupportedImage(f));
     }
 
+    private static Border CreateMonitorBadge(
+        MonitorInfo mon,
+        bool isSelected,
+        Brush badgeEmerald,
+        Brush badgeViolet,
+        bool isLcars)
+    {
+        return new Border
+        {
+            Background = isSelected ? badgeEmerald : badgeViolet,
+            CornerRadius = new CornerRadius(isLcars ? 12 : 10),
+            Padding = new Thickness(8, 2, 8, 2),
+            VerticalAlignment = System.Windows.VerticalAlignment.Center,
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+            Child = new TextBlock
+            {
+                Text = mon.IsPrimary
+                    ? Loc.T($"Screen {mon.Index} ★", $"Écran {mon.Index} ★")
+                    : Loc.T($"Screen {mon.Index}", $"Écran {mon.Index}"),
+                FontSize = 11,
+                FontWeight = FontWeights.Bold,
+                Foreground = isLcars ? Brushes.Black : Brushes.White
+            }
+        };
+    }
+
+    private System.Windows.Controls.Button CreateZoomButton(
+        string zoomTarget,
+        Brush normalBorderBrush,
+        bool isLcars,
+        double width,
+        Thickness margin)
+    {
+        var zoomBtn = new System.Windows.Controls.Button
+        {
+            Content = "🔍",
+            Width = width,
+            Height = 22,
+            Padding = new Thickness(0),
+            FontSize = 11,
+            Margin = margin,
+            Background = isLcars
+                ? Brushes.Black
+                : new SolidColorBrush(Color.FromArgb(200, 17, 14, 26)),
+            Foreground = isLcars ? normalBorderBrush : Brushes.White,
+            BorderBrush = normalBorderBrush,
+            ToolTip = Loc.T("Enlarge current wallpaper on this screen", "Agrandir le fond actuel de cet écran")
+        };
+        zoomBtn.Click += (_, ev) =>
+        {
+            ev.Handled = true;
+            ImagePreviewWindow.ShowSingle(Window.GetWindow(this), zoomTarget);
+        };
+        return zoomBtn;
+    }
+
     private System.Windows.Controls.Button CreateLockButton(
         MonitorInfo mon,
         Brush normalBorderBrush,
+        bool isLcars,
         double width,
         Thickness margin)
     {
@@ -572,7 +572,12 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
             Margin = margin,
             Background = isLocked
                 ? new SolidColorBrush(Color.FromArgb(225, 66, 46, 16))
-                : new SolidColorBrush(Color.FromArgb(200, 17, 14, 26)),
+                : (isLcars
+                    ? Brushes.Black
+                    : new SolidColorBrush(Color.FromArgb(200, 17, 14, 26))),
+            Foreground = isLocked
+                ? new SolidColorBrush(Color.FromRgb(255, 210, 120))
+                : Brushes.White,
             BorderBrush = isLocked
                 ? new SolidColorBrush(Color.FromRgb(245, 158, 11))
                 : normalBorderBrush,
@@ -602,17 +607,28 @@ public partial class MonitorMapControl : System.Windows.Controls.UserControl
 
     private void UpdateSelectionVisuals()
     {
+        bool isLcars = IsLcarsTheme();
         var selectedBorderBrush = (Brush)FindResource("EmeraldBrush");
         var normalBorderBrush = (Brush)FindResource("VioletBrush");
-        var badgeViolet = (Brush)FindResource("VioletDarkBrush");
-        var badgeEmerald = (Brush)FindResource("EmeraldDarkBrush");
+        var badgeEmerald = isLcars ? selectedBorderBrush : (Brush)FindResource("EmeraldDarkBrush");
+        var badgeViolet = isLcars ? normalBorderBrush : (Brush)FindResource("VioletDarkBrush");
+        var badgeForeground = isLcars ? Brushes.Black : Brushes.White;
 
-        foreach (var (monIdx, (card, badge)) in _visualsByMonitor)
+        foreach (var (monIdx, (card, badge, headerBorder)) in _visualsByMonitor)
         {
             bool isSelected = monIdx == _selectedIndex;
             card.BorderBrush = isSelected ? selectedBorderBrush : normalBorderBrush;
             card.BorderThickness = new Thickness(isSelected ? 2.5 : 1.2);
             badge.Background = isSelected ? badgeEmerald : badgeViolet;
+            if (badge.Child is TextBlock tb)
+            {
+                tb.Foreground = badgeForeground;
+                tb.FontWeight = FontWeights.Bold;
+            }
+            if (isLcars && headerBorder is not null)
+            {
+                headerBorder.BorderBrush = isSelected ? selectedBorderBrush : normalBorderBrush;
+            }
         }
     }
 

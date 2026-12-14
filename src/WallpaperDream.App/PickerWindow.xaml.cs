@@ -23,12 +23,22 @@ public partial class PickerWindow : Window
 {
     public sealed class PickerTileVm : INotifyPropertyChanged
     {
-        private static readonly Brush ActiveTileBrush = CreateFrozenBrush(0x10, 0xB9, 0x81);
-        private static readonly Brush KeyboardTileBrush = CreateFrozenBrush(0xF5, 0x9E, 0x0B);
-        private static Brush? _defaultTileBrush;
-        private static Brush DefaultTileBrush => _defaultTileBrush ??=
+        private static readonly Brush FallbackActiveTileBrush = CreateFrozenBrush(0x10, 0xB9, 0x81);
+        private static readonly Brush FallbackKeyboardTileBrush = CreateFrozenBrush(0xF5, 0x9E, 0x0B);
+        private static readonly Brush FallbackDefaultTileBrush = CreateFrozenBrush(0x2D, 0x26, 0x45);
+
+        private static Brush ActiveTileBrush =>
+            (System.Windows.Application.Current?.TryFindResource("EmeraldBrush") as Brush)
+            ?? FallbackActiveTileBrush;
+
+        private static Brush KeyboardTileBrush =>
+            (System.Windows.Application.Current?.TryFindResource("GoldBrush") as Brush)
+            ?? (System.Windows.Application.Current?.TryFindResource("WarningBrush") as Brush)
+            ?? FallbackKeyboardTileBrush;
+
+        private static Brush DefaultTileBrush =>
             (System.Windows.Application.Current?.TryFindResource("BorderBrushMain") as Brush)
-            ?? CreateFrozenBrush(0x2D, 0x26, 0x45);
+            ?? FallbackDefaultTileBrush;
 
         private ImageSource? _thumbnail;
         private bool _loadStarted;
@@ -170,6 +180,8 @@ public partial class PickerWindow : Window
             }, ct);
         }
 
+        public void NotifyThemeChanged() => OnPropertyChanged(nameof(TileBorderBrush));
+
         private void OnPropertyChanged([CallerMemberName] string? name = null) =>
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     }
@@ -241,6 +253,11 @@ public partial class PickerWindow : Window
         PickerMonitorMap.MonitorActionRequested += OnMonitorActionRequestedAsync;
 
         Loc.LanguageChanged += OnLanguageChanged;
+        if (System.Windows.Application.Current is App app)
+        {
+            app.ThemeChanged += OnAppThemeChanged;
+        }
+        Closed += Window_Closed;
 
         _watcherService.FolderImagesChanged += _ =>
         {
@@ -355,12 +372,35 @@ public partial class PickerWindow : Window
         ReloadImages();
     }
 
+    private void OnAppThemeChanged()
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            PickerMonitorMap.UpdateMonitors(_wallpaperService.Monitors, _selectedScreenIndex, _imageService, useCardLayout: true);
+            RefreshTileBadges();
+            RefreshScreenHeaderAndFolderTabs();
+        });
+    }
+
     public void ForceClose()
     {
         _allowRealClose = true;
         Loc.LanguageChanged -= OnLanguageChanged;
+        if (System.Windows.Application.Current is App app)
+        {
+            app.ThemeChanged -= OnAppThemeChanged;
+        }
         ClearMemoryThumbnails();
         Close();
+    }
+
+    private void Window_Closed(object? sender, EventArgs e)
+    {
+        Loc.LanguageChanged -= OnLanguageChanged;
+        if (System.Windows.Application.Current is App app)
+        {
+            app.ThemeChanged -= OnAppThemeChanged;
+        }
     }
 
     private void Window_Closing(object? sender, CancelEventArgs e)
@@ -676,13 +716,19 @@ public partial class PickerWindow : Window
     private void AddFolderTabButton(string label, string selector)
     {
         bool isActive = string.Equals(_selectedFolderSelector, selector, StringComparison.OrdinalIgnoreCase);
+        var tabStyle = (isActive
+            ? System.Windows.Application.Current?.TryFindResource("EmeraldButton") ?? TryFindResource("EmeraldButton")
+            : System.Windows.Application.Current?.TryFindResource(typeof(Button)) ?? TryFindResource(typeof(Button))) as Style;
         var btn = new Button
         {
             Content = label,
             Margin = new Thickness(0, 0, 8, 0),
-            Padding = new Thickness(12, 6, 12, 6),
-            Style = isActive ? (Style)FindResource("EmeraldButton") : (Style)FindResource(typeof(Button))
+            Padding = new Thickness(12, 6, 12, 6)
         };
+        if (tabStyle is not null)
+        {
+            btn.Style = tabStyle;
+        }
         btn.Click += (_, _) =>
         {
             _customBrowseFolderPath = null;
@@ -875,6 +921,7 @@ public partial class PickerWindow : Window
             tile.IsSafeWallpaper = !string.IsNullOrWhiteSpace(safeWall) &&
                                    string.Equals(tile.Entry.FilePath, safeWall, StringComparison.OrdinalIgnoreCase);
             tile.IsFavorite = _wallpaperService.IsFavorite(tile.Entry.FilePath);
+            tile.NotifyThemeChanged();
         }
     }
 
@@ -1062,6 +1109,10 @@ public partial class PickerWindow : Window
         SetFocusedTile(vm.TileIndex, scrollIntoView: false);
 
         var cm = new ContextMenu();
+        if (System.Windows.Application.Current?.TryFindResource(typeof(ContextMenu)) is Style cmStyle)
+        {
+            cm.Style = cmStyle;
+        }
         var zoomItem = new MenuItem { Header = Loc.T("🔍 Enlarge preview (Zoom)", "🔍 Agrandir l'aperçu (Zoom)") };
         zoomItem.Click += (_, _) => OpenPreviewForTile(vm);
         cm.Items.Add(zoomItem);
@@ -1088,7 +1139,8 @@ public partial class PickerWindow : Window
 
         var applyAllItem = new MenuItem
         {
-            Header = TryFindResource("S_Picker_ApplyAllUnlocked") as string
+            Header = System.Windows.Application.Current?.TryFindResource("S_Picker_ApplyAllUnlocked") as string
+                     ?? TryFindResource("S_Picker_ApplyAllUnlocked") as string
                      ?? Loc.T("🖼️ Apply to all unlocked screens", "🖼️ Appliquer sur tous les écrans (déverrouillés)")
         };
         applyAllItem.Click += async (_, _) =>
@@ -1113,7 +1165,8 @@ public partial class PickerWindow : Window
 
         var spanItem = new MenuItem
         {
-            Header = TryFindResource("S_Picker_ApplySpan") as string
+            Header = System.Windows.Application.Current?.TryFindResource("S_Picker_ApplySpan") as string
+                     ?? TryFindResource("S_Picker_ApplySpan") as string
                      ?? Loc.T("🌄 Panoramic Span across all screens", "🌄 Étendre en panoramique sur tous les écrans")
         };
         spanItem.Click += async (_, _) =>

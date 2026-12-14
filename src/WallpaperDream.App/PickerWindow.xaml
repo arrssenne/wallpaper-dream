@@ -9,8 +9,9 @@
         MinHeight="520"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource BgDeepBrush}"
-        Foreground="{StaticResource TextPrimaryBrush}"
+        FontFamily="{DynamicResource AppFontFamily}"
+        Background="{DynamicResource BgDeepBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         PreviewKeyDown="Window_PreviewKeyDown"
         Closing="Window_Closing">
     <Grid Margin="14">
@@ -19,16 +20,66 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
+        <!-- En-tête compact LCARS (masqué en mode Obsidian sans occuper d'espace) -->
+        <Grid Grid.Row="0"
+              Visibility="{DynamicResource LcarsChromeVisibility}"
+              Background="#000000"
+              Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Border Grid.Column="0"
+                    Background="#FF9900"
+                    CornerRadius="12,0,0,12"
+                    Padding="14,4"
+                    Margin="0,0,4,0">
+                <TextBlock Text="LCARS 47-PK"
+                           Foreground="#000000"
+                           FontWeight="Bold"
+                           FontSize="12"
+                           VerticalAlignment="Center" />
+            </Border>
+            <Border Grid.Column="1"
+                    Background="#CC99CC"
+                    Padding="14,4"
+                    Margin="0,0,4,0">
+                <TextBlock Text="VISUAL ARCHIVE"
+                           Foreground="#000000"
+                           FontWeight="Bold"
+                           FontSize="12"
+                           VerticalAlignment="Center" />
+            </Border>
+            <Border Grid.Column="2"
+                    Background="#9999FF"
+                    Padding="14,4"
+                    Margin="0,0,4,0">
+                <TextBlock Text="SELECTOR"
+                           Foreground="#000000"
+                           FontWeight="Bold"
+                           FontSize="12"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center" />
+            </Border>
+            <Border Grid.Column="3"
+                    Width="28"
+                    Background="#FFCC99"
+                    CornerRadius="0,12,12,0" />
+        </Grid>
+
         <!-- Bannière mode sélection fond de base (Mode SFW) -->
         <Border x:Name="SafeModeSelectBanner"
-                Grid.Row="0"
+                Grid.Row="1"
                 Visibility="Collapsed"
-                Background="{StaticResource BgCardBrush}"
-                BorderBrush="{StaticResource EmeraldBrush}"
+                Background="{DynamicResource BgCardBrush}"
+                BorderBrush="{DynamicResource EmeraldBrush}"
                 BorderThickness="1.5"
                 CornerRadius="8"
                 Padding="12,8"
@@ -37,11 +88,11 @@
                 <TextBlock x:Name="SafeModeBannerText"
                            Text="{DynamicResource S_Picker_SafeBannerDefault}"
                            FontWeight="SemiBold"
-                           Foreground="{StaticResource EmeraldBrush}"
+                           Foreground="{DynamicResource EmeraldBrush}"
                            VerticalAlignment="Center" />
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button Content="{DynamicResource S_Picker_BrowseOther}"
-                            Style="{StaticResource VioletButton}"
+                            Style="{DynamicResource VioletButton}"
                             Click="BrowseCustomFolder_Click"
                             Margin="0,0,8,0" />
                     <Button Content="{DynamicResource S_Cancel}"
@@ -51,7 +102,7 @@
         </Border>
 
         <!-- Étape 1 : Choix de l'écran -->
-        <Grid Grid.Row="1" Margin="0,0,0,10">
+        <Grid Grid.Row="2" Margin="0,0,0,10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -61,13 +112,13 @@
                 <TextBlock x:Name="SelectedScreenLabel"
                            FontSize="14"
                            FontWeight="Bold"
-                           Foreground="{StaticResource EmeraldBrush}" />
+                           Foreground="{DynamicResource EmeraldBrush}" />
                 <TextBlock x:Name="SelectedScreenDetails"
                            FontSize="12"
-                           Foreground="{StaticResource TextMutedBrush}"
+                           Foreground="{DynamicResource TextMutedBrush}"
                            Margin="0,2,0,8" />
                 <Button Content="{DynamicResource S_Picker_RandHere}"
-                        Style="{StaticResource VioletButton}"
+                        Style="{DynamicResource VioletButton}"
                         Click="RandomHere_Click"
                         Margin="0,0,0,6" />
                 <Grid>
@@ -87,7 +138,7 @@
         </Grid>
 
         <!-- Onglets de dossiers -->
-        <ScrollViewer Grid.Row="2"
+        <ScrollViewer Grid.Row="3"
                       HorizontalScrollBarVisibility="Auto"
                       VerticalScrollBarVisibility="Disabled"
                       Margin="0,0,0,8">
@@ -95,15 +146,15 @@
         </ScrollViewer>
 
         <!-- Barre d'outils recherche / tri / taille -->
-        <Border Grid.Row="3" Style="{StaticResource CardBorder}" Padding="10,8" Margin="0,0,0,10">
+        <Border Grid.Row="4" Style="{DynamicResource CardBorder}" Padding="10,8" Margin="0,0,0,10">
             <DockPanel LastChildFill="False">
-                <TextBlock Text="{DynamicResource S_Picker_Search}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextMutedBrush}" />
+                <TextBlock Text="{DynamicResource S_Picker_Search}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource TextMutedBrush}" />
                 <TextBox x:Name="SearchBox"
                          Width="165"
                          TextChanged="SearchBox_TextChanged"
                          Margin="0,0,14,0" />
 
-                <TextBlock Text="{DynamicResource S_Picker_Sort}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextMutedBrush}" />
+                <TextBlock Text="{DynamicResource S_Picker_Sort}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource TextMutedBrush}" />
                 <ComboBox x:Name="SortCombo"
                           Width="150"
                           SelectionChanged="SortCombo_SelectionChanged"
@@ -113,7 +164,7 @@
                     <ComboBoxItem Content="{DynamicResource S_Picker_SortRandom}" Tag="Random" />
                 </ComboBox>
 
-                <TextBlock Text="{DynamicResource S_Picker_OrientFilter}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextMutedBrush}" />
+                <TextBlock Text="{DynamicResource S_Picker_OrientFilter}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource TextMutedBrush}" />
                 <ComboBox x:Name="OrientFilterCombo"
                           Width="135"
                           Margin="0,0,14,0"
@@ -125,7 +176,7 @@
                     <ComboBoxItem Content="{DynamicResource S_Picker_OrientPortrait}" Tag="PortraitOnly" />
                 </ComboBox>
 
-                <TextBlock Text="{DynamicResource S_Picker_Size}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{StaticResource TextMutedBrush}" />
+                <TextBlock Text="{DynamicResource S_Picker_Size}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource TextMutedBrush}" />
                 <Slider x:Name="ThumbSizeSlider"
                         Width="110"
                         Minimum="160"
@@ -147,14 +198,14 @@
                 <TextBlock x:Name="CountText"
                            DockPanel.Dock="Right"
                            VerticalAlignment="Center"
-                           Foreground="{StaticResource EmeraldBrush}"
+                           Foreground="{DynamicResource EmeraldBrush}"
                            FontWeight="SemiBold" />
             </DockPanel>
         </Border>
 
         <!-- Étape 2 : Grille virtualisée de miniatures -->
         <ListBox x:Name="ThumbRowsList"
-                 Grid.Row="4"
+                 Grid.Row="5"
                  VirtualizingStackPanel.IsVirtualizing="True"
                  VirtualizingStackPanel.VirtualizationMode="Recycling"
                  ScrollViewer.CanContentScroll="True"
@@ -187,7 +238,7 @@
                                 <Border Width="{Binding TileWidth}"
                                         Height="{Binding TileHeight}"
                                         Margin="6"
-                                        Background="{StaticResource BgCardBrush}"
+                                        Background="{DynamicResource BgCardBrush}"
                                         BorderBrush="{Binding TileBorderBrush}"
                                         BorderThickness="{Binding TileBorderThickness}"
                                         CornerRadius="8"
@@ -260,13 +311,13 @@
                                                         VerticalAlignment="Top"
                                                         Margin="5"
                                                         Background="#CC110E1A"
-                                                        BorderBrush="{StaticResource VioletBrush}"
+                                                        BorderBrush="{DynamicResource VioletBrush}"
                                                         ToolTip="{DynamicResource S_Picker_ZoomTip}"
                                                         Tag="{Binding}"
                                                         Click="PreviewTile_Click" />
                                             </Grid>
                                         </Border>
-                                        <Border Grid.Row="1" Background="{StaticResource BgPanelBrush}" CornerRadius="0,0,7,7" Padding="6,2">
+                                        <Border Grid.Row="1" Background="{DynamicResource BgPanelBrush}" CornerRadius="0,0,7,7" Padding="6,2">
                                             <TextBlock Text="{Binding FileName}"
                                                        FontSize="11"
                                                        TextTrimming="CharacterEllipsis"
@@ -282,14 +333,14 @@
         </ListBox>
 
         <!-- Pied de page -->
-        <DockPanel Grid.Row="5" Margin="0,8,0,0">
+        <DockPanel Grid.Row="6" Margin="0,8,0,0">
             <TextBlock x:Name="PickerStatusText"
                        Text="{DynamicResource S_Picker_StatusDefault}"
-                       Foreground="{StaticResource TextMutedBrush}"
+                       Foreground="{DynamicResource TextMutedBrush}"
                        VerticalAlignment="Center" />
             <TextBlock Text="✦ Made by Arrssenne"
                        DockPanel.Dock="Right"
-                       Foreground="{StaticResource VioletLightBrush}"
+                       Foreground="{DynamicResource VioletLightBrush}"
                        FontSize="11"
                        VerticalAlignment="Center" />
         </DockPanel>

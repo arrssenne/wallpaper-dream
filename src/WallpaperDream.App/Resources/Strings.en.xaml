@@ -116,6 +116,10 @@
     <sys:String x:Key="S_Settings_LangTitle">Language / Langue</sys:String>
     <sys:String x:Key="S_Settings_LangLabel">Interface language:</sys:String>
     <sys:String x:Key="S_Settings_LangHint">Applies immediately without restarting.</sys:String>
+    <sys:String x:Key="S_Settings_ThemeTitle">Visual Theme / Skin</sys:String>
+    <sys:String x:Key="S_Settings_ThemeDesc">Switch appearance live between Obsidian and Star Trek-inspired LCARS console.</sys:String>
+    <sys:String x:Key="S_Settings_ThemeObsidian">Obsidian (Violet / Emerald)</sys:String>
+    <sys:String x:Key="S_Settings_ThemeLcars">LCARS (Starship Console)</sys:String>
     <sys:String x:Key="S_Settings_PreviewTitle">Screen Previews Size &amp; Layout</sys:String>
     <sys:String x:Key="S_Settings_PreviewModeLabel">Preview layout:</sys:String>
     <sys:String x:Key="S_Settings_PreviewCards">Large preview cards (recommended)</sys:String>

@@ -14,14 +14,14 @@
         <Ellipse x:Name="OuterRing"
                  Width="24"
                  Height="24"
-                 Stroke="{StaticResource EmeraldBrush}"
+                 Stroke="{DynamicResource EmeraldBrush}"
                  StrokeThickness="3"
                  HorizontalAlignment="Center"
                  VerticalAlignment="Center" />
         <Ellipse x:Name="InnerRing"
                  Width="14"
                  Height="14"
-                 Stroke="{StaticResource VioletLightBrush}"
+                 Stroke="{DynamicResource VioletBrush}"
                  StrokeThickness="2"
                  HorizontalAlignment="Center"
                  VerticalAlignment="Center" />

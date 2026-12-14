@@ -8,8 +8,9 @@
         MinHeight="520"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource BgDeepBrush}"
-        Foreground="{StaticResource TextPrimaryBrush}"
+        Background="{DynamicResource BgDeepBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="{DynamicResource AppFontFamily}"
         PreviewKeyDown="Window_PreviewKeyDown">
     <Grid Margin="16">
         <Grid.RowDefinitions>
@@ -23,23 +24,23 @@
             <TextBlock Text="{DynamicResource S_Feedback_Header}"
                        FontSize="20"
                        FontWeight="Bold"
-                       Foreground="{StaticResource EmeraldBrush}" />
+                       Foreground="{DynamicResource EmeraldBrush}" />
             <TextBlock Text="{DynamicResource S_Feedback_Sub}"
                        FontSize="12.5"
                        TextWrapping="Wrap"
-                       Foreground="{StaticResource TextMutedBrush}"
+                       Foreground="{DynamicResource TextMutedBrush}"
                        Margin="0,4,0,0" />
         </StackPanel>
 
         <!-- Formulaire défilable -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
-            <Border Style="{StaticResource CardBorder}">
+            <Border Style="{DynamicResource CardBorder}">
                 <StackPanel>
                     <DockPanel Margin="0,0,0,10" LastChildFill="True">
                         <TextBlock Text="{DynamicResource S_Feedback_CatLabel}"
                                    VerticalAlignment="Center"
                                    FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextMutedBrush}"
+                                   Foreground="{DynamicResource TextMutedBrush}"
                                    Margin="0,0,10,0" />
                         <ComboBox x:Name="CategoryCombo" SelectedIndex="0">
                             <ComboBoxItem Content="{DynamicResource S_Feedback_CatGeneral}" Tag="general" />
@@ -50,7 +51,7 @@
 
                     <TextBlock Text="{DynamicResource S_Feedback_LikedLabel}"
                                FontWeight="SemiBold"
-                               Foreground="{StaticResource EmeraldBrush}"
+                               Foreground="{DynamicResource EmeraldBrush}"
                                Margin="0,0,0,4" />
                     <TextBox x:Name="LikedBox"
                              AcceptsReturn="True"
@@ -63,7 +64,7 @@
 
                     <TextBlock Text="{DynamicResource S_Feedback_DislikedLabel}"
                                FontWeight="SemiBold"
-                               Foreground="{StaticResource VioletLightBrush}"
+                               Foreground="{DynamicResource VioletLightBrush}"
                                Margin="0,0,0,4" />
                     <TextBox x:Name="DislikedBox"
                              AcceptsReturn="True"
@@ -76,7 +77,7 @@
 
                     <TextBlock Text="{DynamicResource S_Feedback_IdeasLabel}"
                                FontWeight="SemiBold"
-                               Foreground="{StaticResource EmeraldBrush}"
+                               Foreground="{DynamicResource EmeraldBrush}"
                                Margin="0,0,0,4" />
                     <TextBox x:Name="IdeasBox"
                              AcceptsReturn="True"
@@ -94,11 +95,11 @@
 
                     <StackPanel Orientation="Horizontal">
                         <Button Content="{DynamicResource S_Feedback_SendGitHub}"
-                                Style="{StaticResource EmeraldButton}"
+                                Style="{DynamicResource EmeraldButton}"
                                 Click="SendGitHub_Click"
                                 Margin="0,0,8,0" />
                         <Button Content="{DynamicResource S_Feedback_CopyBtn}"
-                                Style="{StaticResource VioletButton}"
+                                Style="{DynamicResource VioletButton}"
                                 Click="CopyFeedback_Click" />
                     </StackPanel>
                 </StackPanel>
@@ -110,7 +111,7 @@
             <TextBlock x:Name="StatusText"
                        VerticalAlignment="Center"
                        FontSize="12"
-                       Foreground="{StaticResource EmeraldBrush}" />
+                       Foreground="{DynamicResource EmeraldBrush}" />
             <Button DockPanel.Dock="Right"
                     Content="{DynamicResource S_Close}"
                     IsCancel="True"

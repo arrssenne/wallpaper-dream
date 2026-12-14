@@ -8,8 +8,9 @@
         MinHeight="520"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource BgDeepBrush}"
-        Foreground="{StaticResource TextPrimaryBrush}"
+        Background="{DynamicResource BgDeepBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
+        FontFamily="{DynamicResource AppFontFamily}"
         PreviewKeyDown="Window_PreviewKeyDown">
     <Grid Margin="16">
         <Grid.RowDefinitions>
@@ -30,9 +31,9 @@
                     <TextBlock Text="Wallpaper Dream"
                                FontSize="22"
                                FontWeight="Bold"
-                               Foreground="{StaticResource TextPrimaryBrush}" />
-                    <Border Background="{StaticResource BgCardBrush}"
-                            BorderBrush="{StaticResource EmeraldBrush}"
+                               Foreground="{DynamicResource TextPrimaryBrush}" />
+                    <Border Background="{DynamicResource BgCardBrush}"
+                            BorderBrush="{DynamicResource EmeraldBrush}"
                             BorderThickness="1"
                             CornerRadius="11"
                             Padding="9,2"
@@ -42,10 +43,10 @@
                                    Text="v1.1.0"
                                    FontSize="11.5"
                                    FontWeight="SemiBold"
-                                   Foreground="{StaticResource EmeraldBrush}" />
+                                   Foreground="{DynamicResource EmeraldBrush}" />
                     </Border>
-                    <Border Background="{StaticResource BgCardBrush}"
-                            BorderBrush="{StaticResource VioletBrush}"
+                    <Border Background="{DynamicResource BgCardBrush}"
+                            BorderBrush="{DynamicResource VioletBrush}"
                             BorderThickness="1"
                             CornerRadius="11"
                             Padding="9,2"
@@ -54,12 +55,12 @@
                         <TextBlock Text="{DynamicResource S_MadeBy}"
                                    FontSize="11.5"
                                    FontWeight="SemiBold"
-                                   Foreground="{StaticResource VioletLightBrush}" />
+                                   Foreground="{DynamicResource VioletLightBrush}" />
                     </Border>
                 </StackPanel>
                 <TextBlock Text="{DynamicResource S_About_Subtitle}"
                            FontSize="12.5"
-                           Foreground="{StaticResource TextMutedBrush}"
+                           Foreground="{DynamicResource TextMutedBrush}"
                            Margin="0,4,0,0" />
             </StackPanel>
         </DockPanel>
@@ -68,35 +69,35 @@
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,6,0">
             <StackPanel>
                 <!-- 1. Présentation du programme -->
-                <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                <Border Style="{DynamicResource CardBorder}" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource S_About_WhatTitle}"
                                    FontSize="14.5"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource EmeraldBrush}"
+                                   Foreground="{DynamicResource EmeraldBrush}"
                                    Margin="0,0,0,8" />
                         <TextBlock TextWrapping="Wrap"
-                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
                                    LineHeight="20"
                                    Text="{DynamicResource S_About_WhatIntro}" />
                         <StackPanel Margin="0,8,0,0">
-                            <TextBlock Text="{DynamicResource S_About_Bullet1}" TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,3" />
-                            <TextBlock Text="{DynamicResource S_About_Bullet2}" TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,3" />
-                            <TextBlock Text="{DynamicResource S_About_Bullet3}" TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,3" />
-                            <TextBlock Text="{DynamicResource S_About_Bullet4}" TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,3" />
-                            <TextBlock Text="{DynamicResource S_About_Bullet5}" TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,3" />
-                            <TextBlock Text="{DynamicResource S_About_Bullet6}" TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" />
+                            <TextBlock Text="{DynamicResource S_About_Bullet1}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,3" />
+                            <TextBlock Text="{DynamicResource S_About_Bullet2}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,3" />
+                            <TextBlock Text="{DynamicResource S_About_Bullet3}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,3" />
+                            <TextBlock Text="{DynamicResource S_About_Bullet4}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,3" />
+                            <TextBlock Text="{DynamicResource S_About_Bullet5}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,3" />
+                            <TextBlock Text="{DynamicResource S_About_Bullet6}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
 
                 <!-- 2. Comment il a été conçu -->
-                <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                <Border Style="{DynamicResource CardBorder}" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource S_About_ArchTitle}"
                                    FontSize="14.5"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource VioletLightBrush}"
+                                   Foreground="{DynamicResource VioletLightBrush}"
                                    Margin="0,0,0,8" />
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -112,71 +113,71 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource S_About_AuthorLabel}" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="{DynamicResource S_About_AuthorLabel}" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,8,6" />
                             <TextBlock Grid.Row="0" Grid.Column="1" Text="Arrssenne (Jean-François Fortier)" Margin="0,0,0,6" />
 
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource S_About_VersionLabel}" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="{DynamicResource S_About_VersionLabel}" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,8,6" />
                             <TextBlock x:Name="VersionDetailText" Grid.Row="1" Grid.Column="1" Text="1.1.0" Margin="0,0,0,6" />
 
-                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource S_About_RuntimeLabel}" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource S_About_RuntimeLabel}" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,8,6" />
                             <TextBlock x:Name="RuntimeDetailText" Grid.Row="2" Grid.Column="1" Text=".NET 9" TextWrapping="Wrap" Margin="0,0,0,6" />
 
-                            <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource S_About_UiWinLabel}" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource S_About_UiWinLabel}" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,8,6" />
                             <TextBlock Grid.Row="3" Grid.Column="1" Text="{DynamicResource S_About_UiWinVal}" TextWrapping="Wrap" Margin="0,0,0,6" />
 
-                            <TextBlock Grid.Row="4" Grid.Column="0" Text="{DynamicResource S_About_ImgEngineLabel}" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,6" />
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="{DynamicResource S_About_ImgEngineLabel}" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,8,6" />
                             <TextBlock Grid.Row="4" Grid.Column="1" Text="{DynamicResource S_About_ImgEngineVal}" TextWrapping="Wrap" Margin="0,0,0,6" />
 
-                            <TextBlock Grid.Row="5" Grid.Column="0" Text="{DynamicResource S_About_PrivacyLabel}" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,8,0" />
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="{DynamicResource S_About_PrivacyLabel}" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,8,0" />
                             <TextBlock Grid.Row="5" Grid.Column="1" Text="{DynamicResource S_About_PrivacyVal}" TextWrapping="Wrap" />
                         </Grid>
                     </StackPanel>
                 </Border>
 
                 <!-- 3. Astuces rapides -->
-                <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                <Border Style="{DynamicResource CardBorder}" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource S_About_TipsTitle}"
                                    FontSize="14.5"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource EmeraldBrush}"
+                                   Foreground="{DynamicResource EmeraldBrush}"
                                    Margin="0,0,0,8" />
-                        <TextBlock Text="{DynamicResource S_About_Tip1}" TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
-                        <TextBlock Text="{DynamicResource S_About_Tip2}" TextWrapping="Wrap" Foreground="{StaticResource TextMutedBrush}" />
+                        <TextBlock Text="{DynamicResource S_About_Tip1}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                        <TextBlock Text="{DynamicResource S_About_Tip2}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
                     </StackPanel>
                 </Border>
 
                 <!-- 4. Soutenir sur Ko-fi + Feedback -->
-                <Border Style="{StaticResource CardBorder}"
+                <Border Style="{DynamicResource CardBorder}"
                         Background="#1A132B"
-                        BorderBrush="{StaticResource VioletBrush}"
+                        BorderBrush="{DynamicResource VioletBrush}"
                         Margin="0,0,0,4">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource S_About_KofiTitle}"
                                    FontSize="14.5"
                                    FontWeight="Bold"
-                                   Foreground="{StaticResource VioletLightBrush}"
+                                   Foreground="{DynamicResource VioletLightBrush}"
                                    Margin="0,0,0,6" />
                         <TextBlock TextWrapping="Wrap"
-                                   Foreground="{StaticResource TextPrimaryBrush}"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
                                    LineHeight="20"
                                    Text="{DynamicResource S_About_KofiDesc}" />
                         <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                             <Button Content="{DynamicResource S_About_KofiBtn}"
-                                    Style="{StaticResource EmeraldButton}"
+                                    Style="{DynamicResource EmeraldButton}"
                                     Click="OpenKofi_Click"
                                     Margin="0,0,8,0" />
                             <Button Content="{DynamicResource S_About_CopyLink}"
                                     Click="CopyKofi_Click"
                                     Margin="0,0,8,0" />
                             <Button Content="{DynamicResource S_Top_Feedback}"
-                                    Style="{StaticResource VioletButton}"
+                                    Style="{DynamicResource VioletButton}"
                                     Click="OpenFeedback_Click" />
                         </StackPanel>
                         <TextBlock Margin="0,10,0,0" FontSize="12">
                             <Hyperlink NavigateUri="https://ko-fi.com/aobasuzukaze635628471"
                                        RequestNavigate="KofiHyperlink_RequestNavigate"
-                                       Foreground="{StaticResource EmeraldBrush}">
+                                       Foreground="{DynamicResource EmeraldBrush}">
                                 https://ko-fi.com/aobasuzukaze635628471
                             </Hyperlink>
                         </TextBlock>
@@ -190,7 +191,7 @@
             <TextBlock x:Name="StatusText"
                        VerticalAlignment="Center"
                        FontSize="12"
-                       Foreground="{StaticResource EmeraldBrush}" />
+                       Foreground="{DynamicResource EmeraldBrush}" />
             <Button DockPanel.Dock="Right"
                     Content="{DynamicResource S_Close}"
                     IsCancel="True"

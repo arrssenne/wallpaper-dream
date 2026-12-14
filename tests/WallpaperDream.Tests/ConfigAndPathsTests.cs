@@ -212,4 +212,20 @@ public sealed class ConfigAndPathsTests : IDisposable
         Assert.Contains(imported.Screens[0].Folders, f => f.Name == "ExportA");
         Assert.Contains(imported.Hotkeys, h => h.ActionId == "picker.open" && h.Gesture == "Ctrl+Alt+P");
     }
+
+    [Fact]
+    public void ThemeSetting_DefaultsToObsidian_AndPersistsLcarsRoundtrip()
+    {
+        var paths = new AppPaths(Path.Combine(_tempDir, "theme_cfg"));
+        var cfgService = new ConfigService(paths);
+
+        var cfg = cfgService.Load();
+        Assert.Equal("Obsidian", cfg.Theme);
+
+        cfg.Theme = "Lcars";
+        cfgService.Save(cfg);
+
+        var reloaded = cfgService.Load();
+        Assert.Equal("Lcars", reloaded.Theme);
+    }
 }

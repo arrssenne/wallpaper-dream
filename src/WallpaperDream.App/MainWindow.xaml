@@ -8,12 +8,137 @@
         MinWidth="920"
         MinHeight="660"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource BgDeepBrush}"
-        Foreground="{StaticResource TextPrimaryBrush}"
+        FontFamily="{DynamicResource AppFontFamily}"
+        Background="{DynamicResource BgDeepBrush}"
+        Foreground="{DynamicResource TextPrimaryBrush}"
         PreviewKeyDown="Window_PreviewKeyDown"
         Closing="Window_Closing"
         Closed="Window_Closed">
-    <Grid Margin="14">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Authentic LCARS Top Elbow Header Bar (Collapsed in Obsidian) -->
+        <Grid Grid.Row="0"
+              Visibility="{DynamicResource LcarsChromeVisibility}"
+              Margin="10,10,10,0"
+              Height="36">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="148" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="44" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0"
+                    Background="#FF9900"
+                    CornerRadius="26,0,0,0">
+                <Grid>
+                    <TextBlock Text="LCARS 47-WD"
+                               Foreground="#000000"
+                               FontWeight="Bold"
+                               FontSize="13"
+                               VerticalAlignment="Center"
+                               Margin="16,0,18,4" />
+                    <Border Background="#000000"
+                            CornerRadius="14,0,0,0"
+                            Width="16"
+                            Height="14"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom" />
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="1"
+                    Background="#CC99CC"
+                    Height="22"
+                    VerticalAlignment="Top"
+                    Margin="4,0,0,0"
+                    Padding="10,0">
+                <TextBlock Text="STARSHIP WALLPAPER MATRIX"
+                           Foreground="#000000"
+                           FontWeight="Bold"
+                           FontSize="11.5"
+                           VerticalAlignment="Center"
+                           HorizontalAlignment="Right" />
+            </Border>
+
+            <Border Grid.Column="2"
+                    Background="#9999FF"
+                    Height="22"
+                    VerticalAlignment="Top"
+                    Margin="4,0,0,0"
+                    Padding="10,0">
+                <TextBlock Text="3-ARRAY"
+                           Foreground="#000000"
+                           FontWeight="Bold"
+                           FontSize="11.5"
+                           VerticalAlignment="Center" />
+            </Border>
+
+            <Border Grid.Column="3"
+                    Background="#FFCC99"
+                    Height="22"
+                    VerticalAlignment="Top"
+                    Margin="4,0,0,0"
+                    Padding="10,0">
+                <TextBlock Text="ONLINE"
+                           Foreground="#000000"
+                           FontWeight="Bold"
+                           FontSize="11.5"
+                           VerticalAlignment="Center" />
+            </Border>
+
+            <Border Grid.Column="4"
+                    Background="#FF9900"
+                    CornerRadius="0,14,14,0"
+                    Height="22"
+                    VerticalAlignment="Top"
+                    Margin="4,0,0,0" />
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left LCARS Vertical Rail (Collapsed in Obsidian) -->
+            <Grid Grid.Column="0"
+                  Visibility="{DynamicResource LcarsChromeVisibility}"
+                  Width="64"
+                  Margin="10,4,0,10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="46" />
+                    <RowDefinition Height="46" />
+                    <RowDefinition Height="46" />
+                    <RowDefinition Height="46" />
+                    <RowDefinition Height="46" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Background="#FF9900" Margin="0,0,0,4" Padding="6,4">
+                    <TextBlock Text="47-01" Foreground="#000000" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                </Border>
+                <Border Grid.Row="1" Background="#CC99CC" Margin="0,0,0,4" Padding="6,4">
+                    <TextBlock Text="47-MON" Foreground="#000000" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                </Border>
+                <Border Grid.Row="2" Background="#9999FF" Margin="0,0,0,4" Padding="6,4">
+                    <TextBlock Text="47-DIR" Foreground="#000000" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                </Border>
+                <Border Grid.Row="3" Background="#FFCC99" Margin="0,0,0,4" Padding="6,4">
+                    <TextBlock Text="47-API" Foreground="#000000" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                </Border>
+                <Border Grid.Row="4" Background="#CC6699" Margin="0,0,0,4" Padding="6,4">
+                    <TextBlock Text="47-MEM" Foreground="#000000" FontWeight="Bold" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+                </Border>
+                <Border Grid.Row="5" Background="#FF9900" CornerRadius="0,0,0,20" Padding="6,6" />
+            </Grid>
+
+            <Grid Grid.Column="1" Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition x:Name="MonitorPreviewRow" Height="280" MinHeight="140" MaxHeight="460" />
@@ -32,9 +157,9 @@
                 <TextBlock Text="{DynamicResource S_HeaderTitle}"
                            FontSize="20"
                            FontWeight="Bold"
-                           Foreground="{StaticResource TextPrimaryBrush}" />
-                <Border Background="{StaticResource BgCardBrush}"
-                        BorderBrush="{StaticResource VioletBrush}"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <Border Background="{DynamicResource BgCardBrush}"
+                        BorderBrush="{DynamicResource VioletBrush}"
                         BorderThickness="1"
                         CornerRadius="12"
                         Padding="10,3"
@@ -43,11 +168,11 @@
                     <TextBlock Text="{DynamicResource S_MadeBy}"
                                FontSize="11"
                                FontWeight="SemiBold"
-                               Foreground="{StaticResource VioletLightBrush}" />
+                               Foreground="{DynamicResource VioletLightBrush}" />
                 </Border>
                 <Border x:Name="ApiStatusBadge"
-                        Background="{StaticResource BgCardBrush}"
-                        BorderBrush="{StaticResource EmeraldBrush}"
+                        Background="{DynamicResource BgCardBrush}"
+                        BorderBrush="{DynamicResource EmeraldBrush}"
                         BorderThickness="1"
                         CornerRadius="12"
                         Padding="10,3"
@@ -56,23 +181,23 @@
                     <TextBlock x:Name="ApiStatusText"
                                Text="API: ..."
                                FontSize="11"
-                               Foreground="{StaticResource EmeraldBrush}" />
+                               Foreground="{DynamicResource EmeraldBrush}" />
                 </Border>
             </StackPanel>
 
             <WrapPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Button Content="{DynamicResource S_Top_RandomAll}"
-                        Style="{StaticResource VioletButton}"
+                        Style="{DynamicResource VioletButton}"
                         Click="RandomAll_Click"
                         Margin="0,2,8,2" />
                 <Button x:Name="SafeModeBtn"
                         Content="{DynamicResource S_Top_SafeMode}"
-                        Style="{StaticResource EmeraldButton}"
+                        Style="{DynamicResource EmeraldButton}"
                         Click="ApplySafeMode_Click"
                         ToolTip="{DynamicResource S_Top_SafeMode_Tooltip}"
                         Margin="0,2,8,2" />
                 <Button Content="{DynamicResource S_Top_PickImage}"
-                        Style="{StaticResource EmeraldButton}"
+                        Style="{DynamicResource EmeraldButton}"
                         Click="OpenPicker_Click"
                         Margin="0,2,8,2" />
                 <Button x:Name="TimerToggleBtn"
@@ -130,26 +255,26 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- Paramètres de l'écran sélectionné -->
-                    <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="10">
+                    <Border Grid.Column="0" Style="{DynamicResource CardBorder}" Padding="10">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                             <StackPanel>
                                 <TextBlock x:Name="ScreenConfigHeader"
                                            Text="Screen 1"
                                            FontSize="15.5"
                                            FontWeight="Bold"
-                                           Foreground="{StaticResource EmeraldBrush}" />
+                                           Foreground="{DynamicResource EmeraldBrush}" />
                                 <TextBlock x:Name="ScreenHardwareInfo"
                                            FontSize="12"
-                                           Foreground="{StaticResource TextMutedBrush}"
+                                           Foreground="{DynamicResource TextMutedBrush}"
                                            Margin="0,2,0,10" />
 
-                                <TextBlock Text="{DynamicResource S_Screen_CustomName}" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                                <TextBlock Text="{DynamicResource S_Screen_CustomName}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
                                 <TextBox x:Name="ScreenAliasBox"
                                          Margin="0,0,0,8"
                                          LostFocus="ScreenSettingField_LostFocus"
                                          KeyDown="ScreenSettingField_KeyDown" />
 
-                                <TextBlock Text="{DynamicResource S_Screen_FitMode}" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                                <TextBlock Text="{DynamicResource S_Screen_FitMode}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
                                 <ComboBox x:Name="FitModeCombo"
                                           SelectionChanged="FitModeCombo_SelectionChanged"
                                           Margin="0,0,0,6">
@@ -169,7 +294,7 @@
                                         <TextBlock Text="{DynamicResource S_Borders_Title}"
                                                    FontSize="12"
                                                    FontWeight="SemiBold"
-                                                   Foreground="{StaticResource VioletLightBrush}"
+                                                   Foreground="{DynamicResource VioletLightBrush}"
                                                    Margin="0,0,0,6" />
                                         <CheckBox x:Name="AmbientBlurCheck"
                                                   Content="{DynamicResource S_Borders_AmbientBlur}"
@@ -179,7 +304,7 @@
                                         <StackPanel Orientation="Horizontal" Margin="0,8,0,6">
                                             <TextBlock Text="{DynamicResource S_Borders_ColorLabel}"
                                                        FontSize="12"
-                                                       Foreground="{StaticResource TextMutedBrush}"
+                                                       Foreground="{DynamicResource TextMutedBrush}"
                                                        VerticalAlignment="Center"
                                                        Margin="0,0,6,0" />
                                             <Border x:Name="BandColorSwatch"
@@ -232,12 +357,12 @@
                                         <TextBlock x:Name="BorderFillHintText"
                                                    FontSize="11"
                                                    TextWrapping="Wrap"
-                                                   Foreground="{StaticResource TextMutedBrush}"
+                                                   Foreground="{DynamicResource TextMutedBrush}"
                                                    Margin="0,2,0,0" />
                                     </StackPanel>
                                 </Border>
 
-                                <TextBlock Text="{DynamicResource S_Orientation_Label}" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                                <TextBlock Text="{DynamicResource S_Orientation_Label}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
                                 <ComboBox x:Name="OrientationFilterCombo"
                                           SelectionChanged="OrientationFilterCombo_SelectionChanged"
                                           Margin="0,0,0,8">
@@ -260,23 +385,23 @@
                                 </StackPanel>
 
                                 <Button Content="{DynamicResource S_Screen_SaveBtn}"
-                                        Style="{StaticResource EmeraldButton}"
+                                        Style="{DynamicResource EmeraldButton}"
                                         Click="SaveScreenProfile_Click"
                                         Margin="0,0,0,12" />
 
                                 <TextBlock Text="{DynamicResource S_Screen_QuickActions}"
                                            FontWeight="SemiBold"
-                                           Foreground="{StaticResource VioletLightBrush}"
+                                           Foreground="{DynamicResource VioletLightBrush}"
                                            Margin="0,0,0,6" />
 
                                 <UniformGrid Columns="2">
                                     <Button Content="{DynamicResource S_Screen_RandActive}" Margin="0,0,6,6" Click="RandomScreenActive_Click" />
-                                    <Button Content="{DynamicResource S_Screen_ChooseImg}" Style="{StaticResource VioletButton}" Margin="0,0,0,6" Click="OpenPickerHere_Click" />
+                                    <Button Content="{DynamicResource S_Screen_ChooseImg}" Style="{DynamicResource VioletButton}" Margin="0,0,0,6" Click="OpenPickerHere_Click" />
                                     <Button Content="{DynamicResource S_Screen_Prev}" Margin="0,0,6,6" Click="PrevScreen_Click" />
                                     <Button Content="{DynamicResource S_Screen_Next}" Margin="0,0,0,6" Click="NextScreen_Click" />
                                     <Button Content="{DynamicResource S_Screen_FolderA}" Margin="0,0,6,6" Click="RandomScreenA_Click" />
                                     <Button Content="{DynamicResource S_Screen_FolderB}" Margin="0,0,0,6" Click="RandomScreenB_Click" />
-                                    <Button Content="{DynamicResource S_Screen_SafeHere}" Style="{StaticResource EmeraldButton}" Margin="0,0,6,6" Click="ApplySafeModeHere_Click" ToolTip="{DynamicResource S_Screen_SafeHereTip}" />
+                                    <Button Content="{DynamicResource S_Screen_SafeHere}" Style="{DynamicResource EmeraldButton}" Margin="0,0,6,6" Click="ApplySafeModeHere_Click" ToolTip="{DynamicResource S_Screen_SafeHereTip}" />
                                     <Button Content="{DynamicResource S_Screen_ChooseSafe}" Margin="0,0,0,6" Click="ChooseSafeModeHere_Click" ToolTip="{DynamicResource S_Screen_ChooseSafeTip}" />
                                     <Button Content="{DynamicResource S_Screen_CursorNext}" Margin="0,0,6,6" Click="TestCursorNext_Click" />
                                     <Button Content="{DynamicResource S_Screen_CursorPrev}" Margin="0,0,0,6" Click="TestCursorPrev_Click" />
@@ -288,7 +413,7 @@
                     </Border>
 
                     <!-- Liste illimitée de dossiers pour cet écran -->
-                    <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                    <Border Grid.Column="2" Style="{DynamicResource CardBorder}">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -308,7 +433,7 @@
                                     <TextBlock Text="{DynamicResource S_Folders_Subtitle}"
                                                FontSize="12"
                                                TextWrapping="Wrap"
-                                               Foreground="{StaticResource TextMutedBrush}" />
+                                               Foreground="{DynamicResource TextMutedBrush}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Button Content="{DynamicResource S_Folders_CopyTo}"
@@ -316,13 +441,13 @@
                                             Margin="0,0,8,0"
                                             Click="CopyFoldersTo_Click" />
                                     <Button Content="{DynamicResource S_Folders_AddBtn}"
-                                            Style="{StaticResource VioletButton}"
+                                            Style="{DynamicResource VioletButton}"
                                             Click="AddFolder_Click" />
                                 </StackPanel>
                             </Grid>
 
                             <Border Grid.Row="1"
-                                    Background="{StaticResource BgCardBrush}"
+                                    Background="{DynamicResource BgCardBrush}"
                                     CornerRadius="6"
                                     Padding="10,6"
                                     Margin="0,0,0,8">
@@ -337,7 +462,7 @@
                                                FontSize="12"
                                                VerticalAlignment="Center"
                                                TextTrimming="CharacterEllipsis"
-                                               Foreground="{StaticResource TextMutedBrush}" />
+                                               Foreground="{DynamicResource TextMutedBrush}" />
                                     <Button x:Name="OpenCurrentWallpaperBtn"
                                             Grid.Column="1"
                                             Content="📂"
@@ -358,8 +483,8 @@
                                      Padding="4">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Background="{StaticResource BgCardBrush}"
-                                                BorderBrush="{StaticResource BorderBrushMain}"
+                                        <Border Background="{DynamicResource BgCardBrush}"
+                                                BorderBrush="{DynamicResource BorderBrushMain}"
                                                 BorderThickness="1"
                                                 CornerRadius="8"
                                                 Padding="10,8"
@@ -372,7 +497,7 @@
                                                 </Grid.ColumnDefinitions>
 
                                                 <Border Grid.Column="0"
-                                                        Background="{StaticResource VioletDarkBrush}"
+                                                        Background="{DynamicResource VioletDarkBrush}"
                                                         CornerRadius="6"
                                                         Width="30"
                                                         Height="30"
@@ -387,7 +512,7 @@
                                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
                                                     <StackPanel Orientation="Horizontal">
                                                         <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" />
-                                                            <Border Background="{StaticResource EmeraldDarkBrush}"
+                                                            <Border Background="{DynamicResource EmeraldDarkBrush}"
                                                                     CornerRadius="8"
                                                                     Padding="6,1"
                                                                     Margin="8,0,0,0"
@@ -397,7 +522,7 @@
                                                         </StackPanel>
                                                         <TextBlock Text="{Binding Path}"
                                                                    FontSize="11.5"
-                                                                   Foreground="{StaticResource TextMutedBrush}"
+                                                                   Foreground="{DynamicResource TextMutedBrush}"
                                                                    TextTrimming="CharacterEllipsis" />
                                                     </StackPanel>
 
@@ -408,7 +533,7 @@
                                                                   Tag="{Binding Id}"
                                                                   Margin="0,0,8,0" />
                                                         <Button Content="{DynamicResource S_Folder_ImagesBtn}"
-                                                                Style="{StaticResource EmeraldButton}"
+                                                                Style="{DynamicResource EmeraldButton}"
                                                                 Padding="9,4"
                                                                 Margin="0,0,4,0"
                                                                 Tag="{Binding Id}"
@@ -441,7 +566,7 @@
                                                             Tag="{Binding Id}"
                                                             Click="MoveFolderDown_Click" />
                                                     <Button Content="✕"
-                                                            Style="{StaticResource DangerButton}"
+                                                            Style="{DynamicResource DangerButton}"
                                                             Padding="8,4"
                                                             Tag="{Binding Id}"
                                                             Click="RemoveFolder_Click" />
@@ -466,16 +591,16 @@
                     </Grid.ColumnDefinitions>
 
                     <!-- Téléportation curseur -->
-                    <Border Grid.Column="0" Style="{StaticResource CardBorder}" Padding="10">
+                    <Border Grid.Column="0" Style="{DynamicResource CardBorder}" Padding="10">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
                             <StackPanel>
                                 <TextBlock Text="{DynamicResource S_Cursor_Title}"
                                            FontSize="15"
                                            FontWeight="Bold"
-                                           Foreground="{StaticResource EmeraldBrush}"
+                                           Foreground="{DynamicResource EmeraldBrush}"
                                            Margin="0,0,0,10" />
 
-                                <TextBlock Text="{DynamicResource S_Cursor_TargetLabel}" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                                <TextBlock Text="{DynamicResource S_Cursor_TargetLabel}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
                                 <ComboBox x:Name="CursorModeCombo"
                                           SelectionChanged="CursorSettings_Changed"
                                           Margin="0,0,0,10">
@@ -491,11 +616,11 @@
 
                                 <TextBlock Text="{DynamicResource S_Cursor_CycleTitle}"
                                            FontWeight="SemiBold"
-                                           Foreground="{StaticResource VioletLightBrush}"
+                                           Foreground="{DynamicResource VioletLightBrush}"
                                            Margin="0,0,0,6" />
                                 <UniformGrid Columns="2" Rows="1" Margin="0,0,0,10">
                                     <Button Content="{DynamicResource S_Cursor_NextBtn}"
-                                            Style="{StaticResource VioletButton}"
+                                            Style="{DynamicResource VioletButton}"
                                             Click="TestCursorNext_Click"
                                             Margin="0,0,6,0" />
                                     <Button Content="{DynamicResource S_Cursor_PrevBtn}"
@@ -504,13 +629,13 @@
 
                                 <TextBlock Text="{DynamicResource S_Cursor_DirectTitle}"
                                            FontWeight="SemiBold"
-                                           Foreground="{StaticResource VioletLightBrush}"
+                                           Foreground="{DynamicResource VioletLightBrush}"
                                            Margin="0,0,0,6" />
                                 <WrapPanel x:Name="CursorDirectButtonsPanel" Margin="0,0,0,12" />
 
                                 <TextBlock Text="{DynamicResource S_Cursor_OrderTitle}"
                                            FontWeight="SemiBold"
-                                           Foreground="{StaticResource VioletLightBrush}"
+                                           Foreground="{DynamicResource VioletLightBrush}"
                                            Margin="0,0,0,6" />
                                 <ListBox x:Name="CursorCycleList" Height="165" Margin="0,0,0,8">
                                     <ListBox.ItemTemplate>
@@ -527,14 +652,14 @@
                                 </ListBox>
                                 <TextBlock Text="{DynamicResource S_Cursor_OrderHint}"
                                            FontSize="11.5"
-                                           Foreground="{StaticResource TextMutedBrush}"
+                                           Foreground="{DynamicResource TextMutedBrush}"
                                            TextWrapping="Wrap" />
                             </StackPanel>
                         </ScrollViewer>
                     </Border>
 
                     <!-- Raccourcis clavier globaux -->
-                    <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                    <Border Grid.Column="2" Style="{DynamicResource CardBorder}">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -548,15 +673,15 @@
                                     <TextBlock x:Name="HotkeyCaptureBanner"
                                                Text="{DynamicResource S_Hotkeys_Banner}"
                                                FontSize="12"
-                                               Foreground="{StaticResource TextMutedBrush}" />
+                                               Foreground="{DynamicResource TextMutedBrush}" />
                                 </StackPanel>
                             </DockPanel>
 
                             <ListBox x:Name="HotkeysListBox" Grid.Row="1" HorizontalContentAlignment="Stretch" Padding="4">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Background="{StaticResource BgCardBrush}"
-                                                BorderBrush="{StaticResource BorderBrushMain}"
+                                        <Border Background="{DynamicResource BgCardBrush}"
+                                                BorderBrush="{DynamicResource BorderBrushMain}"
                                                 BorderThickness="1"
                                                 CornerRadius="7"
                                                 Padding="10,7"
@@ -572,13 +697,13 @@
                                                     <TextBlock Text="{Binding Label}" FontWeight="SemiBold" />
                                                     <TextBlock Text="{Binding ErrorText}"
                                                                FontSize="11"
-                                                               Foreground="{StaticResource DangerBrush}"
+                                                               Foreground="{DynamicResource DangerBrush}"
                                                                Visibility="{Binding ErrorVisibility}" />
                                                 </StackPanel>
 
                                                 <Border Grid.Column="1"
-                                                        Background="{StaticResource BgDeepBrush}"
-                                                        BorderBrush="{StaticResource BorderBrushMain}"
+                                                        Background="{DynamicResource BgDeepBrush}"
+                                                        BorderBrush="{DynamicResource BorderBrushMain}"
                                                         BorderThickness="1"
                                                         CornerRadius="5"
                                                         Padding="8,4"
@@ -588,7 +713,7 @@
                                                                HorizontalAlignment="Center"
                                                                TextTrimming="CharacterEllipsis"
                                                                FontFamily="Consolas"
-                                                               Foreground="{StaticResource EmeraldBrush}" />
+                                                               Foreground="{DynamicResource EmeraldBrush}" />
                                                 </Border>
 
                                                 <StackPanel Grid.Column="2" Orientation="Horizontal">
@@ -620,23 +745,23 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <Border Grid.Row="0" Style="{StaticResource CardBorder}" Margin="0,0,0,10">
+                    <Border Grid.Row="0" Style="{DynamicResource CardBorder}" Margin="0,0,0,10">
                         <DockPanel LastChildFill="False">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="{DynamicResource S_Api_PortLabel}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                 <TextBox x:Name="ApiPortBox" Width="85" Margin="0,0,8,0" />
                                 <Button Content="{DynamicResource S_Api_ApplyBtn}"
-                                        Style="{StaticResource VioletButton}"
+                                        Style="{DynamicResource VioletButton}"
                                         Click="RestartApi_Click"
                                         Margin="0,0,16,0" />
                                 <TextBlock x:Name="ApiRuntimeDetails"
                                            VerticalAlignment="Center"
-                                           Foreground="{StaticResource TextMutedBrush}" />
+                                           Foreground="{DynamicResource TextMutedBrush}" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
 
-                    <Border Grid.Row="1" Style="{StaticResource CardBorder}">
+                    <Border Grid.Row="1" Style="{DynamicResource CardBorder}">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -646,7 +771,7 @@
                             </Grid.RowDefinitions>
                             <TextBlock Grid.Row="0"
                                        Text="{DynamicResource S_Api_Intro}"
-                                       Foreground="{StaticResource TextMutedBrush}"
+                                       Foreground="{DynamicResource TextMutedBrush}"
                                        Margin="0,0,0,8" />
 
                             <Border Grid.Row="1"
@@ -658,7 +783,7 @@
                                     Margin="0,0,0,8">
                                 <TextBlock Text="{DynamicResource S_Api_TokenNote}"
                                            FontSize="11.5"
-                                           Foreground="{StaticResource TextMutedBrush}"
+                                           Foreground="{DynamicResource TextMutedBrush}"
                                            TextWrapping="Wrap" />
                             </Border>
 
@@ -672,7 +797,7 @@
                                 <TextBlock Grid.Column="0"
                                            Text="{DynamicResource S_Api_SearchLabel}"
                                            VerticalAlignment="Center"
-                                           Foreground="{StaticResource TextMutedBrush}"
+                                           Foreground="{DynamicResource TextMutedBrush}"
                                            Margin="0,0,8,0" />
                                 <TextBox x:Name="StreamDeckSearchBox"
                                          Grid.Column="1"
@@ -686,14 +811,14 @@
                                            Grid.Column="3"
                                            VerticalAlignment="Center"
                                            FontSize="12"
-                                           Foreground="{StaticResource TextMutedBrush}" />
+                                           Foreground="{DynamicResource TextMutedBrush}" />
                             </Grid>
 
                             <ListBox x:Name="StreamDeckActionsList" Grid.Row="3" HorizontalContentAlignment="Stretch" Padding="4">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Background="{StaticResource BgCardBrush}"
-                                                BorderBrush="{StaticResource BorderBrushMain}"
+                                        <Border Background="{DynamicResource BgCardBrush}"
+                                                BorderBrush="{DynamicResource BorderBrushMain}"
                                                 BorderThickness="1"
                                                 CornerRadius="7"
                                                 Padding="10,7"
@@ -714,7 +839,7 @@
                                                            Text="{Binding WallctlCommand}"
                                                            FontFamily="Consolas"
                                                            FontSize="12"
-                                                           Foreground="{StaticResource EmeraldBrush}"
+                                                           Foreground="{DynamicResource EmeraldBrush}"
                                                            VerticalAlignment="Center"
                                                            TextTrimming="CharacterEllipsis"
                                                            Margin="8,0" />
@@ -731,7 +856,7 @@
                                                             Tag="{Binding HttpUrl}"
                                                             Click="CopyText_Click" />
                                                     <Button Content="{DynamicResource S_Api_TestBtn}"
-                                                            Style="{StaticResource EmeraldButton}"
+                                                            Style="{DynamicResource EmeraldButton}"
                                                             Padding="9,4"
                                                             Tag="{Binding}"
                                                             Click="TestApiAction_Click" />
@@ -750,12 +875,12 @@
             <TabItem Header="{DynamicResource S_Tab_Settings}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="6">
-                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                        <Border Style="{DynamicResource CardBorder}" Margin="0,0,0,12">
                             <StackPanel>
                                 <TextBlock Text="{DynamicResource S_Settings_LangTitle}"
                                            FontSize="15"
                                            FontWeight="Bold"
-                                           Foreground="{StaticResource VioletLightBrush}"
+                                           Foreground="{DynamicResource VioletLightBrush}"
                                            Margin="0,0,0,8" />
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{DynamicResource S_Settings_LangLabel}"
@@ -771,17 +896,41 @@
                                     <TextBlock Text="{DynamicResource S_Settings_LangHint}"
                                                VerticalAlignment="Center"
                                                FontSize="12"
-                                               Foreground="{StaticResource TextMutedBrush}" />
+                                               Foreground="{DynamicResource TextMutedBrush}" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                        <Border Style="{DynamicResource CardBorder}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource S_Settings_ThemeTitle}"
+                                           FontSize="15"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource VioletLightBrush}"
+                                           Margin="0,0,0,8" />
+                                <StackPanel Orientation="Horizontal">
+                                    <ComboBox x:Name="ThemeCombo"
+                                              Width="240"
+                                              SelectionChanged="ThemeCombo_SelectionChanged"
+                                              Margin="0,0,12,0">
+                                        <ComboBoxItem Content="{DynamicResource S_Settings_ThemeObsidian}" Tag="Obsidian" />
+                                        <ComboBoxItem Content="{DynamicResource S_Settings_ThemeLcars}" Tag="Lcars" />
+                                    </ComboBox>
+                                    <TextBlock Text="{DynamicResource S_Settings_ThemeDesc}"
+                                               VerticalAlignment="Center"
+                                               FontSize="12"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextMutedBrush}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{DynamicResource CardBorder}" Margin="0,0,0,12">
                             <StackPanel>
                                 <TextBlock Text="{DynamicResource S_Settings_PreviewTitle}"
                                            FontSize="15"
                                            FontWeight="Bold"
-                                           Foreground="{StaticResource EmeraldBrush}"
+                                           Foreground="{DynamicResource EmeraldBrush}"
                                            Margin="0,0,0,8" />
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                                     <TextBlock Text="{DynamicResource S_Settings_PreviewModeLabel}"
@@ -800,7 +949,7 @@
                                                Margin="0,0,10,0" />
                                     <Button Content="{DynamicResource S_Settings_SizeCompact}" Tag="160" Padding="9,4" Margin="0,0,6,0" Click="PreviewSizePreset_Click" />
                                     <Button Content="{DynamicResource S_Settings_SizeMedium}" Tag="220" Padding="9,4" Margin="0,0,6,0" Click="PreviewSizePreset_Click" />
-                                    <Button Content="{DynamicResource S_Settings_SizeLarge}" Tag="290" Padding="9,4" Margin="0,0,6,0" Style="{StaticResource EmeraldButton}" Click="PreviewSizePreset_Click" />
+                                    <Button Content="{DynamicResource S_Settings_SizeLarge}" Tag="290" Padding="9,4" Margin="0,0,6,0" Style="{DynamicResource EmeraldButton}" Click="PreviewSizePreset_Click" />
                                     <Button Content="{DynamicResource S_Settings_SizeXL}" Tag="380" Padding="9,4" Margin="0,0,12,0" Click="PreviewSizePreset_Click" />
                                     <Slider x:Name="PreviewHeightSlider"
                                             Width="180"
@@ -815,23 +964,23 @@
                                     <TextBlock x:Name="PreviewHeightValueText"
                                                Text="280 px"
                                                FontFamily="Consolas"
-                                               Foreground="{StaticResource VioletLightBrush}"
+                                               Foreground="{DynamicResource VioletLightBrush}"
                                                VerticalAlignment="Center"
                                                Margin="10,0,0,0" />
                                 </StackPanel>
                                 <TextBlock Text="{DynamicResource S_Settings_PreviewHint}"
                                            FontSize="12"
                                            TextWrapping="Wrap"
-                                           Foreground="{StaticResource TextMutedBrush}" />
+                                           Foreground="{DynamicResource TextMutedBrush}" />
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                        <Border Style="{DynamicResource CardBorder}" Margin="0,0,0,12">
                             <StackPanel>
                                 <TextBlock Text="{DynamicResource S_Settings_WinTitle}"
                                            FontSize="15"
                                            FontWeight="Bold"
-                                           Foreground="{StaticResource EmeraldBrush}"
+                                           Foreground="{DynamicResource EmeraldBrush}"
                                            Margin="0,0,0,10" />
 
                                 <CheckBox x:Name="StartWithWindowsCheck"
@@ -858,24 +1007,24 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                        <Border Style="{DynamicResource CardBorder}" Margin="0,0,0,12">
                             <StackPanel>
                                 <TextBlock Text="{DynamicResource S_Settings_SafeTitle}"
                                            FontSize="15"
                                            FontWeight="Bold"
-                                           Foreground="{StaticResource EmeraldBrush}"
+                                           Foreground="{DynamicResource EmeraldBrush}"
                                            Margin="0,0,0,4" />
                                 <TextBlock Text="{DynamicResource S_Settings_SafeDesc}"
                                            FontSize="12"
-                                           Foreground="{StaticResource TextMutedBrush}"
+                                           Foreground="{DynamicResource TextMutedBrush}"
                                            TextWrapping="Wrap"
                                            Margin="0,0,0,10" />
 
                                 <ItemsControl x:Name="SafeModeScreensList" Margin="0,0,0,8">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Background="{StaticResource BgCardBrush}"
-                                                    BorderBrush="{StaticResource BorderBrushMain}"
+                                            <Border Background="{DynamicResource BgCardBrush}"
+                                                    BorderBrush="{DynamicResource BorderBrushMain}"
                                                     BorderThickness="1"
                                                     CornerRadius="7"
                                                     Padding="10,7"
@@ -892,7 +1041,7 @@
                                                                VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="1"
                                                                Text="{Binding PathDisplay}"
-                                                               Foreground="{StaticResource TextMutedBrush}"
+                                                               Foreground="{DynamicResource TextMutedBrush}"
                                                                TextTrimming="CharacterEllipsis"
                                                                VerticalAlignment="Center"
                                                                Margin="8,0"
@@ -906,7 +1055,7 @@
                                                                 Tag="{Binding ScreenIndex}"
                                                                 Click="PreviewSafeImage_Click" />
                                                         <Button Content="{DynamicResource S_Settings_SafeBrowse}"
-                                                                Style="{StaticResource EmeraldButton}"
+                                                                Style="{DynamicResource EmeraldButton}"
                                                                 Padding="10,4"
                                                                 Margin="0,0,6,0"
                                                                 Tag="{Binding ScreenIndex}"
@@ -937,32 +1086,32 @@
 
                                 <StackPanel Orientation="Horizontal">
                                     <Button Content="{DynamicResource S_Settings_CaptureSafe}"
-                                            Style="{StaticResource VioletButton}"
+                                            Style="{DynamicResource VioletButton}"
                                             Click="CaptureSafeFromCurrent_Click"
                                             Margin="0,0,8,0" />
                                     <Button Content="{DynamicResource S_Settings_ApplySafeNow}"
-                                            Style="{StaticResource EmeraldButton}"
+                                            Style="{DynamicResource EmeraldButton}"
                                             Click="ApplySafeMode_Click" />
                                 </StackPanel>
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                        <Border Style="{DynamicResource CardBorder}" Margin="0,0,0,12">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,4" LastChildFill="False">
                                     <TextBlock Text="{DynamicResource S_Settings_ScenesTitle}"
                                                FontSize="15"
                                                FontWeight="Bold"
-                                               Foreground="{StaticResource VioletLightBrush}"
+                                               Foreground="{DynamicResource VioletLightBrush}"
                                                VerticalAlignment="Center" />
                                     <Button DockPanel.Dock="Right"
                                             Content="{DynamicResource S_Settings_ScenesSaveCurrent}"
-                                            Style="{StaticResource VioletButton}"
+                                            Style="{DynamicResource VioletButton}"
                                             Click="SaveCurrentScene_Click" />
                                 </DockPanel>
                                 <TextBlock Text="{DynamicResource S_Settings_ScenesDesc}"
                                            FontSize="12"
-                                           Foreground="{StaticResource TextMutedBrush}"
+                                           Foreground="{DynamicResource TextMutedBrush}"
                                            TextWrapping="Wrap"
                                            Margin="0,0,0,10" />
 
@@ -970,14 +1119,14 @@
                                            Text="{DynamicResource S_Settings_ScenesEmpty}"
                                            FontSize="12"
                                            FontStyle="Italic"
-                                           Foreground="{StaticResource TextMutedBrush}"
+                                           Foreground="{DynamicResource TextMutedBrush}"
                                            Margin="0,0,0,6" />
 
                                 <ItemsControl x:Name="ScenesList">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Background="{StaticResource BgCardBrush}"
-                                                    BorderBrush="{StaticResource BorderBrushMain}"
+                                            <Border Background="{DynamicResource BgCardBrush}"
+                                                    BorderBrush="{DynamicResource BorderBrushMain}"
                                                     BorderThickness="1"
                                                     CornerRadius="7"
                                                     Padding="10,7"
@@ -995,12 +1144,12 @@
                                                     <TextBlock Grid.Column="1"
                                                                Text="{Binding ScreensInfo}"
                                                                FontSize="12"
-                                                               Foreground="{StaticResource TextMutedBrush}"
+                                                               Foreground="{DynamicResource TextMutedBrush}"
                                                                VerticalAlignment="Center"
                                                                Margin="8,0,12,0" />
                                                     <StackPanel Grid.Column="2" Orientation="Horizontal">
                                                         <Button Content="{DynamicResource S_Settings_ScenesApply}"
-                                                                Style="{StaticResource EmeraldButton}"
+                                                                Style="{DynamicResource EmeraldButton}"
                                                                 Padding="9,4"
                                                                 Margin="0,0,6,0"
                                                                 Tag="{Binding Id}"
@@ -1016,7 +1165,7 @@
                                                                 Tag="{Binding Id}"
                                                                 Click="RenameScene_Click" />
                                                         <Button Content="✕"
-                                                                Style="{StaticResource DangerButton}"
+                                                                Style="{DynamicResource DangerButton}"
                                                                 Padding="8,4"
                                                                 Tag="{Binding Id}"
                                                                 Click="DeleteScene_Click" />
@@ -1029,13 +1178,13 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                        <Border Style="{DynamicResource CardBorder}" Margin="0,0,0,12">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,4" LastChildFill="False">
                                     <TextBlock Text="{DynamicResource S_Settings_ScheduleTitle}"
                                                FontSize="15"
                                                FontWeight="Bold"
-                                               Foreground="{StaticResource EmeraldBrush}"
+                                               Foreground="{DynamicResource EmeraldBrush}"
                                                VerticalAlignment="Center" />
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                         <CheckBox x:Name="ScheduleEnabledCheck"
@@ -1045,13 +1194,13 @@
                                                   VerticalAlignment="Center"
                                                   Margin="0,0,12,0" />
                                         <Button Content="{DynamicResource S_Settings_ScheduleAdd}"
-                                                Style="{StaticResource VioletButton}"
+                                                Style="{DynamicResource VioletButton}"
                                                 Click="AddScheduleRule_Click" />
                                     </StackPanel>
                                 </DockPanel>
                                 <TextBlock Text="{DynamicResource S_Settings_ScheduleDesc}"
                                            FontSize="12"
-                                           Foreground="{StaticResource TextMutedBrush}"
+                                           Foreground="{DynamicResource TextMutedBrush}"
                                            TextWrapping="Wrap"
                                            Margin="0,0,0,10" />
 
@@ -1059,14 +1208,14 @@
                                            Text="{DynamicResource S_Settings_ScheduleEmpty}"
                                            FontSize="12"
                                            FontStyle="Italic"
-                                           Foreground="{StaticResource TextMutedBrush}"
+                                           Foreground="{DynamicResource TextMutedBrush}"
                                            Margin="0,0,0,6" />
 
                                 <ItemsControl x:Name="ScheduleRulesList">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Background="{StaticResource BgCardBrush}"
-                                                    BorderBrush="{StaticResource BorderBrushMain}"
+                                            <Border Background="{DynamicResource BgCardBrush}"
+                                                    BorderBrush="{DynamicResource BorderBrushMain}"
                                                     BorderThickness="1"
                                                     CornerRadius="7"
                                                     Padding="10,7"
@@ -1081,7 +1230,7 @@
                                                                Text="{Binding TimeOfDay}"
                                                                FontFamily="Consolas"
                                                                FontWeight="Bold"
-                                                               Foreground="{StaticResource EmeraldBrush}"
+                                                               Foreground="{DynamicResource EmeraldBrush}"
                                                                VerticalAlignment="Center" />
                                                     <TextBlock Grid.Column="1"
                                                                Text="{Binding SummaryText}"
@@ -1095,13 +1244,13 @@
                                                                   VerticalAlignment="Center"
                                                                   Margin="0,0,10,0" />
                                                         <Button Content="{DynamicResource S_Settings_ScheduleRunNow}"
-                                                                Style="{StaticResource EmeraldButton}"
+                                                                Style="{DynamicResource EmeraldButton}"
                                                                 Padding="9,4"
                                                                 Margin="0,0,6,0"
                                                                 Tag="{Binding Id}"
                                                                 Click="RunScheduleRule_Click" />
                                                         <Button Content="✕"
-                                                                Style="{StaticResource DangerButton}"
+                                                                Style="{DynamicResource DangerButton}"
                                                                 Padding="8,4"
                                                                 Tag="{Binding Id}"
                                                                 Click="DeleteScheduleRule_Click" />
@@ -1114,22 +1263,22 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                        <Border Style="{DynamicResource CardBorder}" Margin="0,0,0,12">
                             <StackPanel>
                                 <TextBlock Text="{DynamicResource S_Settings_StorageTitle}"
                                            FontSize="15"
                                            FontWeight="Bold"
-                                           Foreground="{StaticResource VioletLightBrush}"
+                                           Foreground="{DynamicResource VioletLightBrush}"
                                            Margin="0,0,0,8" />
                                 <TextBlock x:Name="StorageModeText" Margin="0,0,0,4" />
-                                <TextBlock x:Name="CacheStatsText" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
-                                <TextBlock x:Name="FavoritesBlacklistText" Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,10" />
+                                <TextBlock x:Name="CacheStatsText" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4" />
+                                <TextBlock x:Name="FavoritesBlacklistText" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,10" />
                                 <WrapPanel Orientation="Horizontal">
                                     <Button Content="{DynamicResource S_Settings_OpenData}"
                                             Click="OpenDataDir_Click"
                                             Margin="0,0,8,6" />
                                     <Button Content="{DynamicResource S_Settings_ClearCache}"
-                                            Style="{StaticResource DangerButton}"
+                                            Style="{DynamicResource DangerButton}"
                                             Click="ClearCache_Click"
                                             Margin="0,0,8,6" />
                                     <Button x:Name="ClearBlacklistBtn"
@@ -1146,21 +1295,21 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource CardBorder}">
+                        <Border Style="{DynamicResource CardBorder}">
                             <DockPanel LastChildFill="False">
                                 <StackPanel>
                                     <TextBlock Text="{DynamicResource S_Settings_AboutTitle}" FontSize="15" FontWeight="Bold" />
                                     <TextBlock Text="{DynamicResource S_Settings_AboutDesc}"
-                                               Foreground="{StaticResource TextMutedBrush}"
+                                               Foreground="{DynamicResource TextMutedBrush}"
                                                Margin="0,3,0,0" />
                                     <TextBlock Text="{DynamicResource S_Settings_AboutHint}"
                                                FontSize="12"
-                                               Foreground="{StaticResource TextMutedBrush}"
+                                               Foreground="{DynamicResource TextMutedBrush}"
                                                Margin="0,3,0,0" />
                                 </StackPanel>
                                 <Button DockPanel.Dock="Right"
                                         Content="{DynamicResource S_Settings_QuitAll}"
-                                        Style="{StaticResource DangerButton}"
+                                        Style="{DynamicResource DangerButton}"
                                         Click="FullQuit_Click" />
                             </DockPanel>
                         </Border>
@@ -1172,8 +1321,8 @@
         <!-- Barre d'état -->
         <DockPanel Grid.Row="4" Margin="0,10,0,0" LastChildFill="True">
             <Border DockPanel.Dock="Right"
-                    Background="{StaticResource BgCardBrush}"
-                    BorderBrush="{StaticResource BorderBrushMain}"
+                    Background="{DynamicResource BgCardBrush}"
+                    BorderBrush="{DynamicResource BorderBrushMain}"
                     BorderThickness="1"
                     CornerRadius="10"
                     Padding="10,3"
@@ -1182,13 +1331,15 @@
                 <TextBlock x:Name="CountdownPillText"
                            Text="⏱ —"
                            FontSize="11.5"
-                           Foreground="{StaticResource VioletLightBrush}" />
+                           Foreground="{DynamicResource VioletLightBrush}" />
             </Border>
             <TextBlock x:Name="FooterStatusText"
                        Text="{DynamicResource S_Footer_Ready}"
                        VerticalAlignment="Center"
                        TextTrimming="CharacterEllipsis"
-                       Foreground="{StaticResource TextMutedBrush}" />
+                       Foreground="{DynamicResource TextMutedBrush}" />
         </DockPanel>
+            </Grid>
+        </Grid>
     </Grid>
 </Window>

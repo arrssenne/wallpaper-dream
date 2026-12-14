@@ -65,6 +65,7 @@ public sealed class ScheduleRule
 public sealed class AppConfig
 {
     public string Language { get; set; } = "en";
+    public string Theme { get; set; } = "Obsidian";
     public int ApiPort { get; set; } = 8771;
     public bool StartWithWindows { get; set; }
     public bool KeepPickerOpenOnApply { get; set; } = true;
